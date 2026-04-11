@@ -33,32 +33,50 @@ A daily gratitude journaling mobile app. Users log one thing they're grateful fo
 **Features:**
 - Auth: Email/password signup + Google/Apple SSO
 - GDPR/CCPA-compliant consent for email/SMS
-- Daily rotating inspirational background photo (3 images, changes by day hash)
+- Email change with confirmation link (Resend via API server)
+- Daily rotating background photos — uploaded by admin via GCS object storage; falls back to 3 built-in images
 - Prompt screen: "I'm grateful for yesterday because..." with 4 category buttons
   - Adventure, Romance, Grit, Grace
 - Slide-in text entry screen per category with appropriate labels/placeholders
 - Post-entry completion screen with daily quote + mood tracker (happy/neutral/sad)
 - Log screen: sentiment line graph + scrollable journal entries
-- Admin panel: add/delete motivational quotes (accessible only to admin users)
-- Profile screen: update username/password, view consent settings, logout
+- Admin panel (tabbed): Photos tab (upload/delete background images) + Quotes tab (add/delete motivational quotes)
+- Profile screen: update username/password/email, view consent settings, logout
 
 **Admin access:** Set `email: "admin@argg.app"` during signup to gain admin privileges
 
-**Storage:** AsyncStorage (local, no backend) — all data stored on device
+**Storage:**
+- AsyncStorage (local) — auth, entries, quotes, mood
+- Google Cloud Storage (via API server) — admin-uploaded background photos
+- Photo list persisted at `artifacts/api-server/data/photos.json`
+
+**API Server routes:**
+- `POST /api/photos/upload-url` — get presigned GCS upload URL
+- `POST /api/photos` — register uploaded photo
+- `GET /api/photos` — list all photos
+- `DELETE /api/photos/:id` — remove a photo
+- `GET /api/photos/today` — today's background (deterministic day-based rotation)
+- `GET /api/photos/:id/serve` — stream photo bytes from GCS
+- `POST /api/email-change/request` — send confirmation email via Resend
+- `GET /api/email-change/confirm` — validate token, return success page + deep link
 
 **Files:**
 - `app/(auth)/login.tsx` — Login screen
 - `app/(auth)/signup.tsx` — Signup with GDPR/CCPA consent
-- `app/(main)/home.tsx` — Main daily prompt screen with photo background
+- `app/(main)/home.tsx` — Main daily prompt screen; fetches today's background from API
 - `app/(main)/entry.tsx` — Text entry with category mapping
 - `app/(main)/complete.tsx` — Post-entry: quote + mood tracking
 - `app/(main)/log.tsx` — Journal log with sentiment graph (react-native-svg)
-- `app/(main)/admin.tsx` — Admin panel for quote management
-- `app/(main)/profile.tsx` — Profile + settings
-- `context/AuthContext.tsx` — Auth state + AsyncStorage
+- `app/(main)/admin.tsx` — Admin panel: Photos tab + Quotes tab
+- `app/(main)/profile.tsx` — Profile + settings + email change
+- `app/confirm-email.tsx` — Deep link handler for email confirmation
+- `context/AuthContext.tsx` — Auth state, email change helpers
 - `context/AppContext.tsx` — Entries, quotes, mood state + AsyncStorage
+- `artifacts/api-server/src/routes/photos.ts` — Photo management API
+- `artifacts/api-server/src/routes/email-change.ts` — Email change API (Resend)
+- `artifacts/api-server/src/lib/objectStorage.ts` — GCS client wrapper
 - `constants/colors.ts` — Warm earth tone palette (cream, golden brown)
-- `assets/images/daily_bg_1-3.png` — AI-generated daily background photos
+- `assets/images/daily_bg_1-3.png` — AI-generated daily background photos (fallback)
 - `assets/images/icon.png` — AI-generated botanical leaf icon
 
 See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details.

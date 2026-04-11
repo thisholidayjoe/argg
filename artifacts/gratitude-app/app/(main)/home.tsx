@@ -4,7 +4,7 @@ import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router } from "expo-router";
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-const BACKGROUNDS = [
+const LOCAL_BACKGROUNDS = [
   require("@/assets/images/daily_bg_1.png"),
   require("@/assets/images/daily_bg_2.png"),
   require("@/assets/images/daily_bg_3.png"),
@@ -29,6 +29,12 @@ const CATEGORIES = [
   { id: "grit" as const, label: "I pushed through something hard" },
   { id: "grace" as const, label: "I gave or received forgiveness" },
 ];
+
+function getApiBase() {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (!domain) return "";
+  return `https://${domain}/api`;
+}
 
 function CategoryButton({ label, onPress, index }: { label: string; onPress: () => void; index: number }) {
   const scale = useRef(new Animated.Value(1)).current;
@@ -61,7 +67,24 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout } = useAuth();
   const { currentDailyBg, todayEntry } = useApp();
-  const bgImage = BACKGROUNDS[currentDailyBg];
+  const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    const base = getApiBase();
+    if (!base) return;
+    fetch(`${base}/photos/today`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.photo?.id) {
+          setRemotePhotoUrl(`${base}/photos/${data.photo.id}/serve`);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  const bgSource = remotePhotoUrl
+    ? { uri: remotePhotoUrl }
+    : LOCAL_BACKGROUNDS[currentDailyBg];
 
   const handleCategorySelect = async (category: typeof CATEGORIES[number]["id"]) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -71,7 +94,7 @@ export default function HomeScreen() {
   const isAlreadyLogged = !!todayEntry;
 
   return (
-    <ImageBackground source={bgImage} style={styles.bg} resizeMode="cover">
+    <ImageBackground source={bgSource} style={styles.bg} resizeMode="cover">
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
