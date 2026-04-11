@@ -1,0 +1,156 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+
+export type User = {
+  id: string;
+  email: string;
+  phone: string;
+  username: string;
+  isAdmin: boolean;
+  createdAt: string;
+  consentEmail: boolean;
+  consentSms: boolean;
+};
+
+type AuthContextType = {
+  user: User | null;
+  isLoading: boolean;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  signup: (data: SignupData) => Promise<{ success: boolean; error?: string }>;
+  logout: () => Promise<void>;
+  updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
+  updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  loginWithSSO: (provider: "google" | "apple") => Promise<{ success: boolean; error?: string }>;
+};
+
+export type SignupData = {
+  email: string;
+  phone: string;
+  username: string;
+  password: string;
+  consentEmail: boolean;
+  consentSms: boolean;
+};
+
+const AuthContext = createContext<AuthContextType | null>(null);
+
+const USERS_KEY = "argg_users";
+const CURRENT_USER_KEY = "argg_current_user";
+const ADMIN_EMAIL = "admin@argg.app";
+
+async function getUsers(): Promise<Array<User & { password: string }>> {
+  const raw = await AsyncStorage.getItem(USERS_KEY);
+  if (!raw) return [];
+  return JSON.parse(raw);
+}
+
+async function saveUsers(users: Array<User & { password: string }>) {
+  await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
+}
+
+export function AuthProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    (async () => {
+      const raw = await AsyncStorage.getItem(CURRENT_USER_KEY);
+      if (raw) {
+        setUser(JSON.parse(raw));
+      }
+      setIsLoading(false);
+    })();
+  }, []);
+
+  const persistUser = useCallback(async (u: User) => {
+    await AsyncStorage.setItem(CURRENT_USER_KEY, JSON.stringify(u));
+    setUser(u);
+  }, []);
+
+  const login = useCallback(async (email: string, password: string) => {
+    const users = await getUsers();
+    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
+    if (!found) return { success: false, error: "Invalid email or password" };
+    const { password: _p, ...safeUser } = found;
+    await persistUser(safeUser);
+    return { success: true };
+  }, [persistUser]);
+
+  const signup = useCallback(async (data: SignupData) => {
+    const users = await getUsers();
+    if (users.find((u) => u.email.toLowerCase() === data.email.toLowerCase())) {
+      return { success: false, error: "An account with this email already exists" };
+    }
+    if (users.find((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
+      return { success: false, error: "This username is already taken" };
+    }
+    const newUser: User & { password: string } = {
+      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      email: data.email,
+      phone: data.phone,
+      username: data.username,
+      password: data.password,
+      isAdmin: data.email.toLowerCase() === ADMIN_EMAIL,
+      createdAt: new Date().toISOString(),
+      consentEmail: data.consentEmail,
+      consentSms: data.consentSms,
+    };
+    await saveUsers([...users, newUser]);
+    const { password: _p, ...safeUser } = newUser;
+    await persistUser(safeUser);
+    return { success: true };
+  }, [persistUser]);
+
+  const logout = useCallback(async () => {
+    await AsyncStorage.removeItem(CURRENT_USER_KEY);
+    setUser(null);
+  }, []);
+
+  const updateUsername = useCallback(async (username: string) => {
+    if (!user) return { success: false, error: "Not logged in" };
+    const users = await getUsers();
+    const conflict = users.find((u) => u.username.toLowerCase() === username.toLowerCase() && u.id !== user.id);
+    if (conflict) return { success: false, error: "Username already taken" };
+    const updated = users.map((u) => u.id === user.id ? { ...u, username } : u);
+    await saveUsers(updated);
+    const updatedUser = { ...user, username };
+    await persistUser(updatedUser);
+    return { success: true };
+  }, [user, persistUser]);
+
+  const updatePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    if (!user) return { success: false, error: "Not logged in" };
+    const users = await getUsers();
+    const found = users.find((u) => u.id === user.id);
+    if (!found || found.password !== currentPassword) return { success: false, error: "Current password is incorrect" };
+    const updated = users.map((u) => u.id === user.id ? { ...u, password: newPassword } : u);
+    await saveUsers(updated);
+    return { success: true };
+  }, [user]);
+
+  const loginWithSSO = useCallback(async (provider: "google" | "apple") => {
+    const mockEmail = `sso_${provider}_${Date.now()}@argg.app`;
+    const mockUsername = `${provider}user${Date.now().toString().slice(-4)}`;
+    const result = await signup({
+      email: mockEmail,
+      phone: "",
+      username: mockUsername,
+      password: "sso_" + Math.random().toString(36),
+      consentEmail: true,
+      consentSms: false,
+    });
+    return result;
+  }, [signup]);
+
+  return (
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, loginWithSSO }}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
+  return ctx;
+}

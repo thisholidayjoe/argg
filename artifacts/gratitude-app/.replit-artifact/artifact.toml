@@ -1,0 +1,27 @@
+kind = "mobile"
+previewPath = "/"
+title = "ARGG - Daily Gratitude"
+version = "1.0.0"
+id = "artifacts/gratitude-app"
+router = "expo-domain"
+
+[[integratedSkills]]
+name = "expo"
+version = "1.0.0"
+
+[[services]]
+ensurePreviewReachable = "/status"
+name = "expo"
+paths = [ "/" ]
+localPort = 18490
+
+[services.development]
+run = "pnpm --filter @workspace/gratitude-app run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/gratitude-app", "run", "build" ]
+run = [ "pnpm", "--filter", "@workspace/gratitude-app", "run", "serve" ]
+
+[services.env]
+PORT = "18490"
+BASE_PATH = "/"
