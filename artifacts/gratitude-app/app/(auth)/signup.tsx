@@ -57,6 +57,8 @@ export default function SignupScreen() {
     setLoading(false);
     if (!result.success) {
       Alert.alert("Signup failed", result.error || "Something went wrong.");
+    } else {
+      router.replace("/(main)/home");
     }
   };
 
@@ -66,6 +68,8 @@ export default function SignupScreen() {
     setSsoLoading(null);
     if (!result.success) {
       Alert.alert("SSO failed", result.error || "Something went wrong.");
+    } else {
+      router.replace("/(main)/home");
     }
   };
 
