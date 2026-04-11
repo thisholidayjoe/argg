@@ -36,7 +36,7 @@ export default function LoginScreen() {
     if (!result.success) {
       Alert.alert("Login failed", result.error || "Something went wrong.");
     } else {
-      router.replace("/(main)/home");
+      router.replace("/(main)/(tabs)/home");
     }
   };
 
@@ -47,7 +47,7 @@ export default function LoginScreen() {
     if (!result.success) {
       Alert.alert("SSO failed", result.error || "Something went wrong.");
     } else {
-      router.replace("/(main)/home");
+      router.replace("/(main)/(tabs)/home");
     }
   };
 

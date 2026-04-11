@@ -60,15 +60,21 @@ A daily gratitude journaling mobile app. Users log one thing they're grateful fo
 - `POST /api/email-change/request` — send confirmation email via Resend
 - `GET /api/email-change/confirm` — validate token, return success page + deep link
 
+**Navigation:**
+- Facebook-style bottom tab bar with 3 tabs (praying hands, notebook-edit, user silhouette)
+- Admin users get a 4th gear icon tab for the admin panel
+- Tab routes live in `app/(main)/(tabs)/`; stack-only screens remain in `app/(main)/`
+
 **Files:**
 - `app/(auth)/login.tsx` — Login screen
 - `app/(auth)/signup.tsx` — Signup with GDPR/CCPA consent
-- `app/(main)/home.tsx` — Main daily prompt screen; fetches today's background from API
-- `app/(main)/entry.tsx` — Text entry with category mapping
-- `app/(main)/complete.tsx` — Post-entry: quote + mood tracking
-- `app/(main)/log.tsx` — Journal log with sentiment graph (react-native-svg)
-- `app/(main)/admin.tsx` — Admin panel: Photos tab + Quotes tab
-- `app/(main)/profile.tsx` — Profile + settings + email change
+- `app/(main)/(tabs)/_layout.tsx` — Custom bottom tab bar layout
+- `app/(main)/(tabs)/home.tsx` — Main daily prompt screen; fetches today's background from API
+- `app/(main)/(tabs)/log.tsx` — Journal log with sentiment graph (react-native-svg)
+- `app/(main)/(tabs)/profile.tsx` — Profile + settings + email change
+- `app/(main)/entry.tsx` — Text entry with category mapping (stack screen)
+- `app/(main)/complete.tsx` — Post-entry: quote + mood tracking (stack screen)
+- `app/(main)/admin.tsx` — Admin panel: Photos tab + Quotes tab (stack screen)
 - `app/confirm-email.tsx` — Deep link handler for email confirmation
 - `context/AuthContext.tsx` — Auth state, email change helpers
 - `context/AppContext.tsx` — Entries, quotes, mood state + AsyncStorage

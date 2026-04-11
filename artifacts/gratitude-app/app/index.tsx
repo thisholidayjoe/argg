@@ -14,7 +14,7 @@ export default function IndexScreen() {
   }
 
   if (user) {
-    return <Redirect href="/(main)/home" />;
+    return <Redirect href="/(main)/(tabs)/home" />;
   }
 
   return <Redirect href="/(auth)/login" />;

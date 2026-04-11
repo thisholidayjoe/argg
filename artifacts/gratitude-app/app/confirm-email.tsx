@@ -50,7 +50,7 @@ export default function ConfirmEmailScreen() {
             </View>
             <Text style={styles.title}>Email updated!</Text>
             <Text style={styles.message}>{message}</Text>
-            <TouchableOpacity style={styles.btn} onPress={() => router.replace("/(main)/profile")}>
+            <TouchableOpacity style={styles.btn} onPress={() => router.replace("/(main)/(tabs)/profile")}>
               <Text style={styles.btnText}>Go to Profile</Text>
             </TouchableOpacity>
           </>
@@ -62,7 +62,7 @@ export default function ConfirmEmailScreen() {
             </View>
             <Text style={styles.title}>Something went wrong</Text>
             <Text style={styles.message}>{message}</Text>
-            <TouchableOpacity style={styles.btn} onPress={() => router.replace("/(main)/profile")}>
+            <TouchableOpacity style={styles.btn} onPress={() => router.replace("/(main)/(tabs)/profile")}>
               <Text style={styles.btnText}>Back to Profile</Text>
             </TouchableOpacity>
           </>

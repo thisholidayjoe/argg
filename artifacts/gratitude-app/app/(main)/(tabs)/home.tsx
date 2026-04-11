@@ -65,7 +65,7 @@ function CategoryButton({ label, onPress, index }: { label: string; onPress: () 
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const { currentDailyBg, todayEntry } = useApp();
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
 
@@ -98,13 +98,9 @@ export default function HomeScreen() {
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
-        <TouchableOpacity onPress={() => router.push("/(main)/log")} style={styles.topBtn} testID="menu-log-btn">
-          <Feather name="list" size={22} color="#fff" />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
         <Text style={styles.arggTitle}>ARGG</Text>
-        <TouchableOpacity onPress={() => router.push("/(main)/profile")} style={styles.topBtn} testID="profile-btn">
-          <Feather name="user" size={22} color="#fff" />
-        </TouchableOpacity>
+        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -119,7 +115,10 @@ export default function HomeScreen() {
           <View style={styles.alreadyLoggedContainer}>
             <Text style={styles.alreadyLoggedTitle}>You've logged your gratitude today.</Text>
             <Text style={styles.alreadyLoggedSub}>Come back tomorrow for a fresh moment.</Text>
-            <TouchableOpacity style={styles.viewLogBtn} onPress={() => router.push("/(main)/log")}>
+            <TouchableOpacity
+              style={styles.viewLogBtn}
+              onPress={() => router.navigate("/(main)/(tabs)/log")}
+            >
               <Text style={styles.viewLogBtnText}>View your log</Text>
             </TouchableOpacity>
           </View>
@@ -140,13 +139,6 @@ export default function HomeScreen() {
             </View>
           </View>
         )}
-
-        {user?.isAdmin && (
-          <TouchableOpacity style={styles.adminBtn} onPress={() => router.push("/(main)/admin")}>
-            <Feather name="settings" size={16} color="rgba(255,255,255,0.8)" />
-            <Text style={styles.adminBtnText}>Admin</Text>
-          </TouchableOpacity>
-        )}
       </ScrollView>
     </ImageBackground>
   );
@@ -161,14 +153,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 12,
     zIndex: 10,
-  },
-  topBtn: {
-    width: 40,
-    height: 40,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderRadius: 20,
   },
   arggTitle: {
     fontSize: 22,
@@ -261,23 +245,5 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
-  },
-  adminBtn: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    backgroundColor: "rgba(0,0,0,0.25)",
-    borderRadius: 12,
-    paddingVertical: 10,
-    paddingHorizontal: 20,
-    alignSelf: "center",
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
-  },
-  adminBtnText: {
-    fontSize: 13,
-    fontFamily: "Inter_500Medium",
-    color: "rgba(255,255,255,0.8)",
   },
 });

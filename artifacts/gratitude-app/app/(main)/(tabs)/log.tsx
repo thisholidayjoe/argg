@@ -1,11 +1,9 @@
 import { useApp, GratitudeEntry, MoodType } from "@/context/AppContext";
 import { Feather } from "@expo/vector-icons";
-import { router } from "expo-router";
 import React, { useMemo } from "react";
 import {
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   FlatList,
   Platform,
@@ -151,11 +149,7 @@ export default function LogScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 0) }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.push("/(main)/home")} style={styles.backBtn} testID="back-btn">
-          <Feather name="arrow-left" size={20} color="#1a1006" />
-        </TouchableOpacity>
         <Text style={styles.screenTitle}>Log</Text>
-        <View style={{ width: 40 }} />
       </View>
 
       <FlatList
@@ -180,15 +174,13 @@ export default function LogScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#faf7f2" },
   header: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#e8e0d0",
   },
-  backBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   screenTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#1a1006", letterSpacing: 1 },
   listContent: { padding: 20, gap: 14 },
   chartCard: {

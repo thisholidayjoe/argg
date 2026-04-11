@@ -64,7 +64,7 @@ export default function CompleteScreen() {
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
-        <TouchableOpacity onPress={() => router.replace("/(main)/home")} style={styles.topBtn} testID="close-btn">
+        <TouchableOpacity onPress={() => router.replace("/(main)/(tabs)/home")} style={styles.topBtn} testID="close-btn">
           <Feather name="x" size={22} color="#fff" />
         </TouchableOpacity>
         <Text style={styles.arggTitle}>ARGG</Text>
@@ -106,7 +106,7 @@ export default function CompleteScreen() {
 
         <TouchableOpacity
           style={styles.doneBtn}
-          onPress={() => router.replace("/(main)/home")}
+          onPress={() => router.replace("/(main)/(tabs)/home")}
           testID="done-btn"
         >
           <Text style={styles.doneBtnText}>Done</Text>

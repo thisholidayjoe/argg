@@ -1,7 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   View,
@@ -99,11 +98,7 @@ export default function ProfileScreen() {
   return (
     <View style={[styles.container, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 0) }]}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-          <Feather name="arrow-left" size={20} color="#1a1006" />
-        </TouchableOpacity>
         <Text style={styles.screenTitle}>Profile</Text>
-        <View style={{ width: 40 }} />
       </View>
 
       <ScrollView
@@ -282,15 +277,13 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#faf7f2" },
   header: {
-    flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     paddingHorizontal: 20,
     paddingVertical: 14,
     borderBottomWidth: 1,
     borderBottomColor: "#e8e0d0",
   },
-  headerBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   screenTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#1a1006" },
   content: { padding: 20, gap: 16 },
   avatarSection: { alignItems: "center", gap: 8, paddingVertical: 12 },
