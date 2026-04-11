@@ -18,7 +18,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
-  const { user, logout, updateUsername, updatePassword } = useAuth();
+  const { user, logout, updateUsername, updatePassword, requestEmailChange } = useAuth();
   const [newUsername, setNewUsername] = useState(user?.username || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -26,6 +26,9 @@ export default function ProfileScreen() {
   const [showNewPw, setShowNewPw] = useState(false);
   const [savingUsername, setSavingUsername] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [sendingEmailChange, setSendingEmailChange] = useState(false);
+  const [emailChangeSent, setEmailChangeSent] = useState(false);
 
   const handleUpdateUsername = async () => {
     if (!newUsername.trim() || newUsername.trim() === user?.username) return;
@@ -59,6 +62,28 @@ export default function ProfileScreen() {
       Alert.alert("Updated", "Your password has been updated.");
     } else {
       Alert.alert("Error", result.error || "Failed to update password.");
+    }
+  };
+
+  const handleEmailChangeRequest = async () => {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!newEmail.trim() || !emailRegex.test(newEmail.trim())) {
+      Alert.alert("Invalid email", "Please enter a valid email address.");
+      return;
+    }
+    if (newEmail.trim().toLowerCase() === user?.email.toLowerCase()) {
+      Alert.alert("Same email", "The new email must be different from your current one.");
+      return;
+    }
+    setSendingEmailChange(true);
+    const result = await requestEmailChange(newEmail.trim());
+    setSendingEmailChange(false);
+    if (result.success) {
+      await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setEmailChangeSent(true);
+      setNewEmail("");
+    } else {
+      Alert.alert("Error", result.error || "Failed to send confirmation email.");
     }
   };
 
@@ -107,7 +132,6 @@ export default function ProfileScreen() {
             <View style={styles.infoContent}>
               <Text style={styles.infoLabel}>Email</Text>
               <Text style={styles.infoValue}>{user.email}</Text>
-              <Text style={styles.infoNote}>Email cannot be changed</Text>
             </View>
           </View>
           <View style={styles.infoRow}>
@@ -117,6 +141,55 @@ export default function ProfileScreen() {
               <Text style={styles.infoValue}>{user.phone || "Not set"}</Text>
             </View>
           </View>
+        </View>
+
+        <View style={styles.card}>
+          <Text style={styles.cardTitle}>Change Email</Text>
+          {emailChangeSent ? (
+            <View style={styles.successBanner}>
+              <Feather name="mail" size={18} color="#22c55e" />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.successBannerTitle}>Confirmation sent</Text>
+                <Text style={styles.successBannerSub}>
+                  Check your new inbox and click the link to complete the change. The link expires in 30 minutes.
+                </Text>
+              </View>
+              <TouchableOpacity onPress={() => setEmailChangeSent(false)}>
+                <Feather name="x" size={16} color="#7a6a50" />
+              </TouchableOpacity>
+            </View>
+          ) : (
+            <>
+              <Text style={styles.cardNote}>
+                Enter your new email below. We'll send a confirmation link to that address — the change only takes effect once you click it.
+              </Text>
+              <View style={styles.inputWrapper}>
+                <Feather name="mail" size={16} color="#7a6a50" style={styles.inputIcon} />
+                <TextInput
+                  style={styles.input}
+                  value={newEmail}
+                  onChangeText={setNewEmail}
+                  placeholder="New email address"
+                  placeholderTextColor="#b0a080"
+                  autoCapitalize="none"
+                  keyboardType="email-address"
+                  autoComplete="email"
+                />
+              </View>
+              <TouchableOpacity
+                style={[styles.saveBtn, (sendingEmailChange || !newEmail.trim()) && styles.saveBtnDisabled]}
+                onPress={handleEmailChangeRequest}
+                disabled={sendingEmailChange || !newEmail.trim()}
+                activeOpacity={0.85}
+              >
+                {sendingEmailChange ? (
+                  <ActivityIndicator color="#faf7f2" size="small" />
+                ) : (
+                  <Text style={styles.saveBtnText}>Send Confirmation Link</Text>
+                )}
+              </TouchableOpacity>
+            </>
+          )}
         </View>
 
         <View style={styles.card}>
@@ -277,6 +350,19 @@ const styles = StyleSheet.create({
   },
   saveBtnDisabled: { opacity: 0.4 },
   saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#faf7f2" },
+  cardNote: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50", lineHeight: 19 },
+  successBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: 12,
+    backgroundColor: "#f0fdf4",
+    borderRadius: 14,
+    padding: 14,
+    borderWidth: 1,
+    borderColor: "#86efac",
+  },
+  successBannerTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#15803d" },
+  successBannerSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#166534", lineHeight: 18, marginTop: 2 },
   consentRow: { flexDirection: "row", alignItems: "center", gap: 10 },
   consentText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#3a2e1a" },
   consentNote: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50", lineHeight: 18, marginTop: 4 },

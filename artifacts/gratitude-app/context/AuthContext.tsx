@@ -21,6 +21,8 @@ type AuthContextType = {
   updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
   loginWithSSO: (provider: "google" | "apple") => Promise<{ success: boolean; error?: string }>;
+  requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
+  applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
 };
 
 export type SignupData = {
@@ -142,8 +144,43 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return result;
   }, [signup]);
 
+  const requestEmailChange = useCallback(async (newEmail: string) => {
+    if (!user) return { success: false, error: "Not logged in" };
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    if (!domain) return { success: false, error: "App domain not configured" };
+    try {
+      const res = await fetch(`https://${domain}/api/email-change/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          userId: user.id,
+          currentEmail: user.email,
+          newEmail,
+          appDomain: domain,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { success: false, error: data.error || "Failed to send confirmation" };
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
+    }
+  }, [user]);
+
+  const applyEmailChange = useCallback(async (userId: string, newEmail: string) => {
+    const users = await getUsers();
+    const conflict = users.find((u) => u.email.toLowerCase() === newEmail.toLowerCase() && u.id !== userId);
+    if (conflict) return { success: false, error: "This email is already in use" };
+    const updated = users.map((u) => u.id === userId ? { ...u, email: newEmail } : u);
+    await saveUsers(updated);
+    if (user && user.id === userId) {
+      await persistUser({ ...user, email: newEmail });
+    }
+    return { success: true };
+  }, [user, persistUser]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, loginWithSSO }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, loginWithSSO, requestEmailChange, applyEmailChange }}>
       {children}
     </AuthContext.Provider>
   );
