@@ -1,6 +1,6 @@
 import * as Google from "expo-auth-session/providers/google";
 import * as AuthSession from "expo-auth-session";
-import { useCallback } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { Platform } from "react-native";
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
@@ -23,43 +23,29 @@ async function fetchUserInfo(accessToken: string): Promise<SSOResult> {
   }
 }
 
-async function exchangeCode(
-  code: string,
-  codeVerifier: string,
-  redirectUri: string
-): Promise<string | null> {
-  try {
-    const tokenResponse = await AuthSession.exchangeCodeAsync(
-      {
-        code,
-        redirectUri,
-        clientId: WEB_CLIENT_ID,
-        extraParams: { code_verifier: codeVerifier },
-      },
-      { tokenEndpoint: "https://oauth2.googleapis.com/token" }
-    );
-    return tokenResponse.accessToken ?? null;
-  } catch {
-    return null;
-  }
-}
-
 export function useGoogleAuth(): () => Promise<SSOResult> {
   const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
 
-  const [request, _response, promptAsync] = Google.useAuthRequest({
+  const [request, response, promptAsync] = Google.useAuthRequest({
     webClientId: WEB_CLIENT_ID,
     redirectUri,
   });
+
+  // Keep a stable ref to the latest request so the callback always sees
+  // the current codeVerifier even if the request object identity changes.
+  const requestRef = useRef(request);
+  useEffect(() => { requestRef.current = request; }, [request]);
+
+  // Keep a ref to the latest response so we can wait for the auto-exchange.
+  const responseRef = useRef(response);
+  useEffect(() => { responseRef.current = response; }, [response]);
 
   return useCallback(async (): Promise<SSOResult> => {
     if (!WEB_CLIENT_ID) {
       return { success: false, error: "Google Sign-In is not configured yet." };
     }
 
-    // --- Fallback listeners (BroadcastChannel + localStorage) ---
-    // These fire when auth-callback.tsx falls back to non-opener methods.
-    // Set up BEFORE opening the popup so no messages are missed.
+    // --- Fallback listeners for non-opener environments (Replit iframe) ---
     let bcChannel: BroadcastChannel | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
@@ -99,58 +85,78 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
       }, 500);
     });
 
-    // --- Open the Google popup ---
+    // --- Open the popup ---
     const result = await promptAsync();
 
-    // --- Path 1: auto-exchange already completed ---
+    const cleanup = () => {
+      bcChannel?.close(); bcChannel = null;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+    };
+
+    // Helper: attempt PKCE code exchange given an auth code URL or code string
+    const tryExchangeCode = async (authUrl: string): Promise<SSOResult | null> => {
+      try {
+        const url = new URL(authUrl);
+        const code = url.searchParams.get("code");
+        const codeVerifier = requestRef.current?.codeVerifier;
+        if (!code || !codeVerifier) return null;
+
+        const tokenResponse = await AuthSession.exchangeCodeAsync(
+          {
+            code,
+            redirectUri,
+            clientId: WEB_CLIENT_ID,
+            extraParams: { code_verifier: codeVerifier },
+          },
+          { tokenEndpoint: "https://oauth2.googleapis.com/token" }
+        );
+
+        const accessToken = tokenResponse.accessToken;
+        if (!accessToken) return { success: false, error: "No access token returned." };
+        return fetchUserInfo(accessToken);
+      } catch (e: unknown) {
+        const err = e as { message?: string; error?: string };
+        const msg = err?.message ?? err?.error ?? "Token exchange failed.";
+        return { success: false, error: `Sign-in error: ${msg}` };
+      }
+    };
+
+    // --- Path 1: auto-exchange already completed (access token ready) ---
     if (result.type === "success" && result.authentication?.accessToken) {
-      bcChannel?.close();
-      if (pollTimer) clearInterval(pollTimer);
+      cleanup();
       return fetchUserInfo(result.authentication.accessToken);
     }
 
-    // --- Path 2: we got the code but exchange hasn't run yet ---
-    // promptAsync() resolves with the raw redirect params before
-    // the internal PKCE exchange finishes — do it ourselves.
-    const params = result.type === "success" ? (result as any).params as Record<string, string> : null;
-    const code = params?.code;
-    const codeVerifier = request?.codeVerifier;
-
-    if (code && codeVerifier) {
-      bcChannel?.close();
-      if (pollTimer) clearInterval(pollTimer);
-      const accessToken = await exchangeCode(code, codeVerifier, redirectUri);
-      if (accessToken) return fetchUserInfo(accessToken);
+    // --- Path 2: promptAsync gave us a success URL - extract and exchange code ---
+    if (result.type === "success" && result.url) {
+      cleanup();
+      const exchangeResult = await tryExchangeCode(result.url);
+      if (exchangeResult) return exchangeResult;
     }
 
-    // --- Path 3: BroadcastChannel / localStorage fallback ---
-    // Wait up to 6 seconds for auth-callback.tsx to post the URL
-    // (covers cases where opener.postMessage was blocked and the
-    // popup used BroadcastChannel after loading auth-callback).
+    // --- Path 3: wait for BroadcastChannel / localStorage to deliver the URL ---
+    // (happens when window.opener is blocked by Replit's iframe sandbox)
     const fallbackUrl = await Promise.race([
       fallbackUrlPromise,
-      new Promise<null>((r) => setTimeout(() => r(null), 6000)),
+      new Promise<null>((r) => setTimeout(() => r(null), 8000)),
     ]);
-
-    bcChannel?.close();
-    if (pollTimer) clearInterval(pollTimer);
+    cleanup();
 
     if (fallbackUrl) {
-      try {
-        const url = new URL(fallbackUrl);
-        const fallbackCode = url.searchParams.get("code");
-        if (fallbackCode && codeVerifier) {
-          const accessToken = await exchangeCode(fallbackCode, codeVerifier, redirectUri);
-          if (accessToken) return fetchUserInfo(accessToken);
-        }
-      } catch { /* ignore */ }
+      const exchangeResult = await tryExchangeCode(fallbackUrl);
+      if (exchangeResult) return exchangeResult;
     }
 
-    // --- Cancelled or unknown failure ---
+    // --- Cancelled or completely failed ---
     if (result.type === "cancel" || result.type === "dismiss") {
       return { success: false, error: "Cancelled", cancelled: true };
     }
 
+    if (result.type === "error") {
+      const errMsg = (result as any).error?.message ?? "Authorization failed.";
+      return { success: false, error: errMsg };
+    }
+
     return { success: false, error: "Sign-in failed. Please try again." };
-  }, [request, promptAsync, redirectUri]);
+  }, [promptAsync, redirectUri]);
 }
