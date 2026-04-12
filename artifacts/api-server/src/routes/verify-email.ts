@@ -8,6 +8,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 type PendingVerification = {
   userId: string;
   email: string;
+  appDomain: string;
   expiresAt: number;
 };
 
@@ -33,7 +34,7 @@ router.post("/verify-email/request", async (req, res): Promise<void> => {
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = Date.now() + 24 * 60 * 60 * 1000;
 
-  pendingVerifications.set(token, { userId, email, expiresAt });
+  pendingVerifications.set(token, { userId, email, appDomain, expiresAt });
 
   const confirmUrl = `https://${appDomain}/api/verify-email/confirm?token=${token}`;
 
@@ -99,21 +100,22 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
 
   pendingVerifications.delete(token);
 
-  const { userId } = pending;
+  const { userId, appDomain } = pending;
   req.log.info({ userId }, "Email verified via link");
 
   const deepLink = `gratitude-app://verify-email?userId=${encodeURIComponent(userId)}`;
+  const webUrl = `https://${appDomain}/verify-email?userId=${encodeURIComponent(userId)}`;
 
   res.send(verifyPage(
     "Email verified!",
     "Your email address has been confirmed. Tap the button below to open the ARGG app and start your gratitude practice.",
     true,
     deepLink,
-    userId,
+    webUrl,
   ));
 });
 
-function verifyPage(title: string, message: string, success: boolean, deepLink?: string, userId?: string): string {
+function verifyPage(title: string, message: string, success: boolean, deepLink?: string, webUrl?: string): string {
   const icon = success ? "&#10003;" : "&#10007;";
   const color = success ? "#22c55e" : "#c0392b";
   const bgColor = success ? "#f0fdf4" : "#fff5f5";
@@ -134,7 +136,7 @@ function verifyPage(title: string, message: string, success: boolean, deepLink?:
     .tagline { font-size: 12px; color: #7a6a50; margin-bottom: 28px; }
     h1 { font-size: 22px; color: #1a1006; margin-bottom: 12px; }
     p { font-size: 15px; color: #3a2e1a; line-height: 1.6; margin-bottom: 24px; }
-    .btn { display: inline-block; background: #8B6914; color: #faf7f2; text-decoration: none; padding: 14px 32px; border-radius: 14px; font-size: 16px; font-weight: 600; }
+    .btn { display: inline-block; background: #8B6914; color: #faf7f2; text-decoration: none; padding: 14px 32px; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; }
   </style>
 </head>
 <body>
@@ -144,10 +146,23 @@ function verifyPage(title: string, message: string, success: boolean, deepLink?:
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
     <p>${message}</p>
-    ${success && deepLink ? `<a href="${deepLink}" class="btn">Open ARGG App</a>` : ""}
-    ${success && deepLink && userId ? `
+    ${success && webUrl ? `<a href="${webUrl}" class="btn">Open ARGG App</a>` : ""}
+    ${success && deepLink && webUrl ? `
     <script>
-      setTimeout(function() { window.location.href = '${deepLink}'; }, 1200);
+      (function() {
+        var deepLink = '${deepLink}';
+        var webUrl = '${webUrl}';
+        var tryDeep = function() {
+          var start = Date.now();
+          window.location.href = deepLink;
+          setTimeout(function() {
+            if (Date.now() - start < 1500) {
+              window.location.href = webUrl;
+            }
+          }, 1000);
+        };
+        setTimeout(tryDeep, 300);
+      })();
     </script>` : ""}
   </div>
 </body>
