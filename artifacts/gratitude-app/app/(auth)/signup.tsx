@@ -95,7 +95,7 @@ export default function SignupScreen() {
     >
       <View style={styles.header}>
         <Image source={require("@/assets/images/icon.png")} style={styles.logo} resizeMode="contain" />
-        <Text style={styles.appName}>ARGG</Text>
+        <Image source={require("@/assets/images/argg-logo-white.png")} style={styles.arggLogo} resizeMode="contain" />
         <Text style={styles.tagline}>A Reason to be Grateful, Going</Text>
       </View>
 
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 28 },
   header: { alignItems: "center", marginBottom: 28 },
   logo: { width: 64, height: 64, borderRadius: 18, marginBottom: 10 },
-  appName: { fontSize: 28, fontFamily: "Inter_700Bold", color: "#8B6914", letterSpacing: 4 },
+  arggLogo: { width: 140, height: 44, marginTop: 4 },
   tagline: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50", marginTop: 4, letterSpacing: 0.5 },
   form: { gap: 14 },
   title: { fontSize: 24, fontFamily: "Inter_700Bold", color: "#1a1006" },

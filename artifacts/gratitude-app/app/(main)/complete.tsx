@@ -13,6 +13,7 @@ import {
   ImageBackground,
   Animated,
   Platform,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -88,7 +89,7 @@ export default function CompleteScreen() {
         <TouchableOpacity onPress={() => router.replace("/(main)/(tabs)/home")} style={styles.topBtn} testID="close-btn">
           <Feather name="x" size={22} color="#fff" />
         </TouchableOpacity>
-        <Text style={styles.arggTitle}>ARGG</Text>
+        <Image source={require("@/assets/images/argg-logo-white.png")} style={styles.arggLogo} resizeMode="contain" />
         <View style={{ width: 40 }} />
       </View>
 
@@ -152,9 +153,8 @@ const styles = StyleSheet.create({
     width: 40, height: 40, alignItems: "center", justifyContent: "center",
     backgroundColor: "rgba(0,0,0,0.25)", borderRadius: 20,
   },
-  arggTitle: {
-    fontSize: 22, fontFamily: "Inter_700Bold", color: "#ffffff", letterSpacing: 6,
-    textShadowColor: "rgba(0,0,0,0.5)", textShadowOffset: { width: 0, height: 1 }, textShadowRadius: 8,
+  arggLogo: {
+    width: 100, height: 32,
   },
   content: {
     flex: 1,
