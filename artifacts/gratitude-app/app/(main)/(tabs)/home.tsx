@@ -2,8 +2,10 @@ import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
+import { WelcomeTutorial } from "@/components/WelcomeTutorial";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import React, { useRef, useState, useEffect } from "react";
 import {
@@ -82,6 +84,21 @@ export default function HomeScreen() {
   const { skin } = useTheme();
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
+  const [showTutorial, setShowTutorial] = useState(false);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    const key = `argg_tutorial_seen_${user.id}`;
+    AsyncStorage.getItem(key).then((seen) => {
+      if (!seen) setShowTutorial(true);
+    });
+  }, [user?.id]);
+
+  const handleTutorialDone = async () => {
+    if (!user?.id) return;
+    await AsyncStorage.setItem(`argg_tutorial_seen_${user.id}`, "1");
+    setShowTutorial(false);
+  };
 
   useEffect(() => {
     const base = getApiBase();
@@ -108,6 +125,8 @@ export default function HomeScreen() {
   const isAlreadyLogged = !!todayEntry;
 
   return (
+    <>
+    <WelcomeTutorial visible={showTutorial} onDone={handleTutorialDone} />
     <ImageBackground source={bgSource} style={styles.bg} resizeMode="cover">
       <GradientOverlay />
 
@@ -158,6 +177,7 @@ export default function HomeScreen() {
         )}
       </ScrollView>
     </ImageBackground>
+    </>
   );
 }
 

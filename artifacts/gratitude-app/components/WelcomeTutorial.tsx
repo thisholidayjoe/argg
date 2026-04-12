@@ -1,0 +1,263 @@
+import { Feather } from "@expo/vector-icons";
+import React, { useRef, useState } from "react";
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  StyleSheet,
+  FlatList,
+  Dimensions,
+  Modal,
+  Platform,
+  Linking,
+} from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Image } from "react-native";
+
+const { width: SCREEN_WIDTH } = Dimensions.get("window");
+
+const PANELS = [
+  {
+    id: "1",
+    heading: "The secret to truly living is being grateful.",
+    body: "Being grateful is an intentional act. And it's not always easy.",
+    link: null,
+  },
+  {
+    id: "2",
+    heading: null,
+    body: "Each day, log at least one moment of adventure, romance, grit, or grace.",
+    link: null,
+  },
+  {
+    id: "3",
+    heading: null,
+    body: "Watch how your life starts to feel like actual living after just 30 days.",
+    link: "Learn the A.R.G.G. philosophy",
+  },
+];
+
+interface Props {
+  visible: boolean;
+  onDone: () => void;
+}
+
+export function WelcomeTutorial({ visible, onDone }: Props) {
+  const insets = useSafeAreaInsets();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const listRef = useRef<FlatList>(null);
+
+  const goTo = (index: number) => {
+    listRef.current?.scrollToIndex({ index, animated: true });
+    setActiveIndex(index);
+  };
+
+  const handleNext = () => {
+    if (activeIndex < PANELS.length - 1) {
+      goTo(activeIndex + 1);
+    } else {
+      onDone();
+    }
+  };
+
+  const onViewableItemsChanged = useRef(
+    ({ viewableItems }: { viewableItems: Array<{ index: number | null }> }) => {
+      if (viewableItems.length > 0 && viewableItems[0].index !== null) {
+        setActiveIndex(viewableItems[0].index);
+      }
+    }
+  ).current;
+
+  const renderPanel = ({ item }: { item: typeof PANELS[number] }) => (
+    <View style={styles.panel}>
+      <View style={styles.card}>
+        <Image
+          source={require("@/assets/images/argg-logo-white.png")}
+          style={styles.logo}
+          resizeMode="contain"
+        />
+        {item.heading && (
+          <Text style={styles.heading}>{item.heading}</Text>
+        )}
+        <Text style={[styles.body, !item.heading && styles.bodyAlone]}>
+          {item.body}
+        </Text>
+        {item.link && (
+          <TouchableOpacity
+            onPress={() => Linking.openURL("https://argg.app")}
+            activeOpacity={0.7}
+            style={styles.linkRow}
+          >
+            <Text style={styles.link}>{item.link}</Text>
+            <Feather name="arrow-right" size={13} color="rgba(255,255,255,0.7)" />
+          </TouchableOpacity>
+        )}
+      </View>
+    </View>
+  );
+
+  return (
+    <Modal
+      visible={visible}
+      animationType="fade"
+      transparent={false}
+      statusBarTranslucent
+    >
+      <View style={styles.container}>
+        <FlatList
+          ref={listRef}
+          data={PANELS}
+          renderItem={renderPanel}
+          keyExtractor={(item) => item.id}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onViewableItemsChanged={onViewableItemsChanged}
+          viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
+          getItemLayout={(_, index) => ({
+            length: SCREEN_WIDTH,
+            offset: SCREEN_WIDTH * index,
+            index,
+          })}
+        />
+
+        <View
+          style={[
+            styles.footer,
+            {
+              paddingBottom:
+                insets.bottom + (Platform.OS === "web" ? 28 : 12),
+            },
+          ]}
+        >
+          <View style={styles.dots}>
+            {PANELS.map((_, i) => (
+              <TouchableOpacity
+                key={i}
+                onPress={() => goTo(i)}
+                style={[styles.dot, i === activeIndex && styles.dotActive]}
+              />
+            ))}
+          </View>
+
+          <TouchableOpacity
+            style={styles.nextBtn}
+            onPress={handleNext}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.nextBtnText}>
+              {activeIndex < PANELS.length - 1 ? "Next" : "Get started"}
+            </Text>
+            {activeIndex < PANELS.length - 1 ? (
+              <Feather name="arrow-right" size={18} color="#fff" />
+            ) : null}
+          </TouchableOpacity>
+
+          <TouchableOpacity onPress={onDone} style={styles.skipBtn}>
+            <Text style={styles.skipText}>Skip</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#0d0d0d",
+  },
+  panel: {
+    width: SCREEN_WIDTH,
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 28,
+  },
+  card: {
+    alignItems: "center",
+    gap: 20,
+    maxWidth: 380,
+  },
+  logo: {
+    width: 180,
+    height: 84,
+    marginBottom: 8,
+  },
+  heading: {
+    fontSize: 22,
+    fontFamily: "Inter_700Bold",
+    color: "#ffffff",
+    textAlign: "center",
+    lineHeight: 32,
+  },
+  body: {
+    fontSize: 17,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.82)",
+    textAlign: "center",
+    lineHeight: 26,
+  },
+  bodyAlone: {
+    fontSize: 20,
+    fontFamily: "Inter_500Medium",
+    color: "#ffffff",
+    lineHeight: 30,
+  },
+  linkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    marginTop: 4,
+  },
+  link: {
+    fontSize: 14,
+    fontFamily: "Inter_500Medium",
+    color: "rgba(255,255,255,0.65)",
+    textDecorationLine: "underline",
+  },
+  footer: {
+    paddingHorizontal: 28,
+    paddingTop: 16,
+    gap: 14,
+    alignItems: "center",
+  },
+  dots: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  dot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "rgba(255,255,255,0.25)",
+  },
+  dotActive: {
+    width: 24,
+    backgroundColor: "#ffffff",
+  },
+  nextBtn: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    backgroundColor: "#8B6914",
+    borderRadius: 14,
+    paddingVertical: 16,
+    paddingHorizontal: 36,
+    width: "100%",
+    justifyContent: "center",
+  },
+  nextBtnText: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    color: "#ffffff",
+  },
+  skipBtn: {
+    paddingVertical: 4,
+  },
+  skipText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.4)",
+  },
+});
