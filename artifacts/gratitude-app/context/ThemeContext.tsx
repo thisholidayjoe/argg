@@ -9,6 +9,8 @@ export interface GlassSkin {
   swatch: string;
   bg: string;
   border: string;
+  accent: string;
+  accentSubtle: string;
 }
 
 export const SKINS: GlassSkin[] = [
@@ -18,6 +20,8 @@ export const SKINS: GlassSkin[] = [
     swatch: "#1c1c1e",
     bg: "rgba(0,0,0,0.38)",
     border: "rgba(255,255,255,0.22)",
+    accent: "#ffffff",
+    accentSubtle: "rgba(255,255,255,0.12)",
   },
   {
     name: "mint",
@@ -25,6 +29,8 @@ export const SKINS: GlassSkin[] = [
     swatch: "#48D1AA",
     bg: "rgba(72,209,170,0.22)",
     border: "rgba(72,209,170,0.48)",
+    accent: "#48D1AA",
+    accentSubtle: "rgba(72,209,170,0.18)",
   },
   {
     name: "pink",
@@ -32,6 +38,8 @@ export const SKINS: GlassSkin[] = [
     swatch: "#FF1493",
     bg: "rgba(255,20,147,0.22)",
     border: "rgba(255,20,147,0.5)",
+    accent: "#FF1493",
+    accentSubtle: "rgba(255,20,147,0.18)",
   },
   {
     name: "blue",
@@ -39,6 +47,8 @@ export const SKINS: GlassSkin[] = [
     swatch: "#1E90FF",
     bg: "rgba(30,144,255,0.22)",
     border: "rgba(30,144,255,0.5)",
+    accent: "#1E90FF",
+    accentSubtle: "rgba(30,144,255,0.18)",
   },
 ];
 

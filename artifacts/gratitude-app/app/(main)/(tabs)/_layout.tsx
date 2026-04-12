@@ -1,4 +1,4 @@
-import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
@@ -6,42 +6,52 @@ import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
+const CHARCOAL = "#1a1a1e";
+const CHARCOAL_BORDER = "#2c2c30";
+const ICON_INACTIVE = "rgba(255,255,255,0.32)";
+
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
+  const { skin } = useTheme();
 
   const TAB_ICONS: Record<string, (focused: boolean) => React.ReactNode> = {
     home: (focused) => (
       <MaterialCommunityIcons
         name="hands-pray"
         size={26}
-        color={focused ? "#8B6914" : "#b0a080"}
+        color={focused ? skin.accent : ICON_INACTIVE}
       />
     ),
     log: (focused) => (
       <MaterialCommunityIcons
         name="notebook-edit-outline"
         size={25}
-        color={focused ? "#8B6914" : "#b0a080"}
+        color={focused ? skin.accent : ICON_INACTIVE}
       />
     ),
     profile: (focused) => (
       <Feather
         name="user"
         size={24}
-        color={focused ? "#8B6914" : "#b0a080"}
+        color={focused ? skin.accent : ICON_INACTIVE}
       />
     ),
     settings: (focused) => (
       <Feather
         name="settings"
         size={22}
-        color={focused ? "#8B6914" : "#b0a080"}
+        color={focused ? skin.accent : ICON_INACTIVE}
       />
     ),
   };
 
   return (
-    <View style={[styles.tabBar, { paddingBottom: insets.bottom || (Platform.OS === "web" ? 12 : 8) }]}>
+    <View
+      style={[
+        styles.tabBar,
+        { paddingBottom: insets.bottom || (Platform.OS === "web" ? 12 : 8) },
+      ]}
+    >
       {state.routes.map((route, index) => {
         const { options } = descriptors[route.key];
         const isFocused = state.index === index;
@@ -69,7 +79,12 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityState={isFocused ? { selected: true } : {}}
             accessibilityLabel={options.tabBarAccessibilityLabel}
           >
-            <View style={[styles.iconWrap, isFocused && styles.iconWrapActive]}>
+            <View
+              style={[
+                styles.iconWrap,
+                isFocused && { backgroundColor: skin.accentSubtle },
+              ]}
+            >
               {iconRenderer ? iconRenderer(isFocused) : null}
             </View>
           </TouchableOpacity>
@@ -96,9 +111,9 @@ export default function TabsLayout() {
 const styles = StyleSheet.create({
   tabBar: {
     flexDirection: "row",
-    backgroundColor: "#faf7f2",
+    backgroundColor: CHARCOAL,
     borderTopWidth: 1,
-    borderTopColor: "#e8e0d0",
+    borderTopColor: CHARCOAL_BORDER,
     paddingTop: 8,
   },
   tabItem: {
@@ -113,8 +128,5 @@ const styles = StyleSheet.create({
     width: 44,
     height: 36,
     borderRadius: 18,
-  },
-  iconWrapActive: {
-    backgroundColor: "#f4ece0",
   },
 });
