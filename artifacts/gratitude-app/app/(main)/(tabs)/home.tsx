@@ -84,6 +84,7 @@ export default function HomeScreen() {
   const { currentDailyBg, todayEntry } = useApp();
   const { skin } = useTheme();
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
+  const glassNestedStyle = { backgroundColor: skin.bgNested, borderColor: skin.borderNested };
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showMore, setShowMore] = useState(false);
@@ -154,13 +155,13 @@ export default function HomeScreen() {
             <Text style={styles.alreadyLoggedSub}>Every moment of gratitude counts.</Text>
             <View style={styles.loggedBtnRow}>
               <TouchableOpacity
-                style={[styles.logMoreBtn, glassStyle]}
+                style={[styles.logMoreBtn, glassNestedStyle]}
                 onPress={() => setShowMore(true)}
               >
                 <Text style={[styles.logMoreBtnText, { color: skin.accent }]}>Log more</Text>
               </TouchableOpacity>
               <TouchableOpacity
-                style={styles.viewLogBtn}
+                style={[styles.viewLogBtn, glassNestedStyle]}
                 onPress={() => router.navigate("/(main)/(tabs)/log")}
               >
                 <Text style={styles.viewLogBtnText}>View log</Text>
