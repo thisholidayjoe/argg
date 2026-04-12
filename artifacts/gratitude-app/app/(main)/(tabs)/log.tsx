@@ -86,10 +86,15 @@ function SentimentChart({ entries }: { entries: GratitudeEntry[] }) {
     { label: "Hard", y: PAD_TOP + plotH },
   ];
 
-  const xLabels = [
-    { label: moodEntries[0].date.slice(5), x: PAD_LEFT },
-    { label: moodEntries[moodEntries.length - 1].date.slice(5), x: PAD_LEFT + plotW },
-  ];
+  const firstLabel = moodEntries[0].date.slice(5);
+  const lastLabel = moodEntries[moodEntries.length - 1].date.slice(5);
+  const xLabels =
+    firstLabel === lastLabel
+      ? [{ label: firstLabel, x: PAD_LEFT + plotW / 2 }]
+      : [
+          { label: firstLabel, x: PAD_LEFT },
+          { label: lastLabel, x: PAD_LEFT + plotW },
+        ];
 
   return (
     <View>
@@ -101,8 +106,8 @@ function SentimentChart({ entries }: { entries: GratitudeEntry[] }) {
             <SvgText x={0} y={y + 4} fontSize={9} fill="#7a6a50" fontFamily="Inter_400Regular">{label}</SvgText>
           </React.Fragment>
         ))}
-        {xLabels.map(({ label, x }) => (
-          <SvgText key={label} x={x} y={CHART_HEIGHT - 4} fontSize={9} fill="#7a6a50" textAnchor={x === PAD_LEFT ? "start" : "end"} fontFamily="Inter_400Regular">{label}</SvgText>
+        {xLabels.map(({ label, x }, i) => (
+          <SvgText key={i} x={x} y={CHART_HEIGHT - 4} fontSize={9} fill="#7a6a50" textAnchor={x === PAD_LEFT ? "start" : "end"} fontFamily="Inter_400Regular">{label}</SvgText>
         ))}
         <Polyline points={polyPoints} fill="none" stroke="#8B6914" strokeWidth={2.5} strokeLinejoin="round" />
         {points.map((p, i) => (
