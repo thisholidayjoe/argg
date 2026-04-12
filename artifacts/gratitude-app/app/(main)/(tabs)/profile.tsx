@@ -126,40 +126,50 @@ export default function ProfileScreen() {
 
   const pickFromLibrary = async () => {
     setShowAvatarModal(false);
-    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) {
-      showToast("Please allow photo library access in your device settings.", "error");
-      return;
-    }
-    const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.75,
-      base64: true,
-    });
-    if (!result.canceled && result.assets[0]?.base64) {
-      await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
-      showToast("Profile photo updated.", "success");
+    // Wait for the modal dismiss animation to fully complete before opening
+    // the system picker — iOS silently drops the call if launched mid-animation.
+    await new Promise((r) => setTimeout(r, 400));
+    try {
+      // Request but don't hard-gate: iOS 14+ "Limited" access returns
+      // granted=false yet launchImageLibraryAsync still works.
+      await ImagePicker.requestMediaLibraryPermissionsAsync();
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.75,
+        base64: true,
+      });
+      if (!result.canceled && result.assets[0]?.base64) {
+        await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
+        showToast("Profile photo updated.", "success");
+      }
+    } catch {
+      showToast("Could not open photo library. Check your permissions in Settings.", "error");
     }
   };
 
   const takePhoto = async () => {
     setShowAvatarModal(false);
-    const perm = await ImagePicker.requestCameraPermissionsAsync();
-    if (!perm.granted) {
-      showToast("Please allow camera access in your device settings.", "error");
-      return;
-    }
-    const result = await ImagePicker.launchCameraAsync({
-      allowsEditing: true,
-      aspect: [1, 1],
-      quality: 0.75,
-      base64: true,
-    });
-    if (!result.canceled && result.assets[0]?.base64) {
-      await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
-      showToast("Profile photo updated.", "success");
+    await new Promise((r) => setTimeout(r, 400));
+    try {
+      const perm = await ImagePicker.requestCameraPermissionsAsync();
+      if (!perm.granted) {
+        showToast("Please allow camera access in your device settings.", "error");
+        return;
+      }
+      const result = await ImagePicker.launchCameraAsync({
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.75,
+        base64: true,
+      });
+      if (!result.canceled && result.assets[0]?.base64) {
+        await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
+        showToast("Profile photo updated.", "success");
+      }
+    } catch {
+      showToast("Could not open camera. Check your permissions in Settings.", "error");
     }
   };
 
