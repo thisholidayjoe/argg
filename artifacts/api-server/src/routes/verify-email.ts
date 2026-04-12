@@ -13,6 +13,7 @@ type PendingVerification = {
 };
 
 const pendingVerifications = new Map<string, PendingVerification>();
+const verifiedUserIds = new Set<string>();
 
 function cleanExpired() {
   const now = Date.now();
@@ -101,6 +102,7 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
   pendingVerifications.delete(token);
 
   const { userId, appDomain } = pending;
+  verifiedUserIds.add(userId);
   req.log.info({ userId }, "Email verified via link");
 
   const deepLink = `gratitude-app://verify-email?userId=${encodeURIComponent(userId)}`;
@@ -113,6 +115,15 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
     deepLink,
     webUrl,
   ));
+});
+
+router.get("/verify-email/check", (req, res): void => {
+  const userId = typeof req.query.userId === "string" ? req.query.userId : null;
+  if (!userId) {
+    res.status(400).json({ error: "Missing userId" });
+    return;
+  }
+  res.json({ verified: verifiedUserIds.has(userId) });
 });
 
 function verifyPage(title: string, message: string, success: boolean, deepLink?: string, webUrl?: string): string {

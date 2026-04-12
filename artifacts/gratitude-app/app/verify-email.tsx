@@ -12,6 +12,8 @@ export default function VerifyEmailScreen() {
   const [status, setStatus] = useState<"loading" | "success" | "error">("loading");
   const [message, setMessage] = useState("");
 
+  const [requiresLogin, setRequiresLogin] = useState(false);
+
   useEffect(() => {
     (async () => {
       if (!userId) {
@@ -22,7 +24,12 @@ export default function VerifyEmailScreen() {
       const result = await markEmailVerified(userId);
       if (result.success) {
         setStatus("success");
-        setMessage("Your email has been verified. Welcome to ARGG!");
+        if (result.requiresLogin) {
+          setRequiresLogin(true);
+          setMessage("Your email is confirmed. Please log in to start your gratitude practice.");
+        } else {
+          setMessage("Your email has been verified. Welcome to ARGG!");
+        }
       } else {
         setStatus("error");
         setMessage(result.error || "Verification failed.");
@@ -49,9 +56,9 @@ export default function VerifyEmailScreen() {
             <Text style={styles.message}>{message}</Text>
             <TouchableOpacity
               style={styles.btn}
-              onPress={() => router.replace("/(main)/(tabs)/home")}
+              onPress={() => requiresLogin ? router.replace("/(auth)/login") : router.replace("/(main)/(tabs)/home")}
             >
-              <Text style={styles.btnText}>Start your practice</Text>
+              <Text style={styles.btnText}>{requiresLogin ? "Log in" : "Start your practice"}</Text>
             </TouchableOpacity>
           </>
         )}

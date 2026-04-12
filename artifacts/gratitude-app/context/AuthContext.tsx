@@ -26,7 +26,7 @@ type AuthContextType = {
   requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
   sendVerificationEmail: (userId: string, email: string) => Promise<{ success: boolean; error?: string }>;
-  markEmailVerified: (userId: string) => Promise<{ success: boolean; error?: string }>;
+  markEmailVerified: (userId: string) => Promise<{ success: boolean; error?: string; requiresLogin?: boolean }>;
   sendPasswordResetEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
 };
 
@@ -84,6 +84,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     );
     if (!found) return { success: false, error: "Invalid email, username, or password" };
     if (found.emailVerified === false) {
+      const domain = process.env.EXPO_PUBLIC_DOMAIN;
+      let serverVerified = false;
+      if (domain) {
+        try {
+          const res = await fetch(`https://${domain}/api/verify-email/check?userId=${encodeURIComponent(found.id)}`);
+          const data = await res.json();
+          serverVerified = data.verified === true;
+        } catch {}
+      }
+      if (serverVerified) {
+        const updated = users.map((u) => u.id === found.id ? { ...u, emailVerified: true } : u);
+        await saveUsers(updated);
+        const { password: _p, ...safeUser } = { ...found, emailVerified: true };
+        await persistUser(safeUser);
+        return { success: true };
+      }
       return { success: false, pendingVerification: true, unverifiedEmail: found.email, unverifiedUserId: found.id, error: "Please verify your email address before logging in." };
     }
     const { password: _p, ...safeUser } = found;
@@ -211,7 +227,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const markEmailVerified = useCallback(async (userId: string) => {
     const users = await getUsers();
     const found = users.find((u) => u.id === userId);
-    if (!found) return { success: false, error: "Account not found" };
+    if (!found) {
+      const domain = process.env.EXPO_PUBLIC_DOMAIN;
+      if (domain) {
+        try {
+          const res = await fetch(`https://${domain}/api/verify-email/check?userId=${encodeURIComponent(userId)}`);
+          const data = await res.json();
+          if (data.verified) {
+            return { success: true, requiresLogin: true };
+          }
+        } catch {}
+      }
+      return { success: false, error: "Account not found" };
+    }
     const updated = users.map((u) => u.id === userId ? { ...u, emailVerified: true } : u);
     await saveUsers(updated);
     const { password: _p, ...safeUser } = { ...found, emailVerified: true };
