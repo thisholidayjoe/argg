@@ -50,13 +50,10 @@ export default function SettingsScreen() {
                 onPress={() => setSkin(s.name as SkinName)}
                 activeOpacity={0.75}
               >
-                <View style={[styles.swatch, { backgroundColor: s.swatch }]}>
-                  <View
-                    style={[
-                      styles.glassPreview,
-                      { backgroundColor: s.bg, borderColor: s.border },
-                    ]}
-                  />
+                <View style={styles.swatch}>
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: "#7a6a50" }]} />
+                  <View style={[StyleSheet.absoluteFill, { backgroundColor: s.bg }]} />
+                  <View style={[styles.glassPreview, { backgroundColor: s.btnBg, borderColor: s.border }]} />
                 </View>
                 <Text style={[styles.skinLabel, isActive && styles.skinLabelActive]}>
                   {s.label}
