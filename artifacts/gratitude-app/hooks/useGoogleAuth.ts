@@ -10,7 +10,7 @@ export type SSOResult =
   | { success: true; email: string; name: string | null }
   | { success: false; error: string; cancelled?: boolean };
 
-// ── PKCE helpers (web only) ──────────────────────────────────────────────────
+// ── PKCE helpers ─────────────────────────────────────────────────────────────
 
 async function generatePKCE(): Promise<{ verifier: string; challenge: string }> {
   const array = new Uint8Array(32);
@@ -24,6 +24,7 @@ async function generatePKCE(): Promise<{ verifier: string; challenge: string }> 
   return { verifier, challenge };
 }
 
+// ── Exported so auth-callback.tsx can reuse it ────────────────────────────────
 export async function fetchUserInfo(accessToken: string): Promise<SSOResult> {
   try {
     const res = await fetch("https://www.googleapis.com/userinfo/v2/me", {
@@ -37,12 +38,12 @@ export async function fetchUserInfo(accessToken: string): Promise<SSOResult> {
   }
 }
 
-// ── Hook ────────────────────────────────────────────────────────────────────
+// ── Hook ─────────────────────────────────────────────────────────────────────
 
 export function useGoogleAuth(): () => Promise<SSOResult> {
   const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
 
-  // Only used on native — harmless on web
+  // Only used on native
   const [request, _response, promptAsync] = Google.useAuthRequest({
     webClientId: WEB_CLIENT_ID,
     redirectUri,
@@ -53,18 +54,21 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
       return { success: false, error: "Google Sign-In is not configured yet." };
     }
 
-    // ── Web: full-page redirect (no popup, no cross-window messaging) ─────────
-    // Google redirects straight back to /auth-callback which handles the
-    // PKCE exchange and logs the user in directly via AuthContext.
+    // ── Web: manual popup + localStorage polling ──────────────────────────────
+    // The popup loads Google auth, Google redirects to /auth-callback which does
+    // the PKCE exchange and writes the result to localStorage. We poll here.
     if (Platform.OS === "web") {
       const { verifier, challenge } = await generatePKCE();
       const state =
         Math.random().toString(36).slice(2) +
         Math.random().toString(36).slice(2);
 
+      // Stash PKCE data and mode flag for auth-callback to read
       localStorage.setItem("google_pkce_verifier", verifier);
       localStorage.setItem("google_pkce_state", state);
       localStorage.setItem("google_pkce_redirect_uri", redirectUri);
+      localStorage.setItem("google_auth_mode", "popup");
+      localStorage.removeItem("google_auth_result");
 
       const params = new URLSearchParams({
         client_id: WEB_CLIENT_ID,
@@ -77,14 +81,60 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
         access_type: "online",
       });
 
-      window.location.href =
-        `https://accounts.google.com/o/oauth2/v2/auth?${params}`;
+      const popup = window.open(
+        `https://accounts.google.com/o/oauth2/v2/auth?${params}`,
+        "google_oauth_popup",
+        "width=520,height=640,top=100,left=200,scrollbars=yes,resizable=yes"
+      );
 
-      // Page navigates away — this promise never settles (that's fine).
-      return new Promise<SSOResult>(() => {});
+      return new Promise<SSOResult>((resolve) => {
+        const startTs = Date.now();
+        let popupClosed = false;
+        let closedAt = 0;
+
+        const timer = setInterval(() => {
+          // Check for result written by auth-callback.tsx
+          const raw = localStorage.getItem("google_auth_result");
+          if (raw) {
+            clearInterval(timer);
+            localStorage.removeItem("google_auth_result");
+            localStorage.removeItem("google_auth_mode");
+            try {
+              resolve(JSON.parse(raw) as SSOResult);
+            } catch {
+              resolve({ success: false, error: "Invalid auth response." });
+            }
+            return;
+          }
+
+          // Detect popup close
+          try {
+            if (popup && popup.closed && !popupClosed) {
+              popupClosed = true;
+              closedAt = Date.now();
+            }
+          } catch { /* cross-origin check can throw */ }
+
+          // Give 2 s after popup closes for any late localStorage writes
+          if (popupClosed && Date.now() - closedAt > 2000) {
+            clearInterval(timer);
+            localStorage.removeItem("google_auth_mode");
+            resolve({ success: false, error: "Cancelled", cancelled: true });
+            return;
+          }
+
+          // Overall timeout: 3 minutes
+          if (Date.now() - startTs > 180_000) {
+            clearInterval(timer);
+            popup?.close();
+            localStorage.removeItem("google_auth_mode");
+            resolve({ success: false, error: "Sign-in timed out." });
+          }
+        }, 300);
+      });
     }
 
-    // ── Native: standard expo-auth-session popup/ASWebAuth flow ──────────────
+    // ── Native: expo-auth-session (ASWebAuthSession / Chrome Custom Tab) ──────
     const result = await promptAsync();
 
     if (result.type === "success" && result.authentication?.accessToken) {

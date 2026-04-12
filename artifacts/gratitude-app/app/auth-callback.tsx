@@ -3,7 +3,13 @@ import { fetchUserInfo } from "@/hooks/useGoogleAuth";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { View, Text, ActivityIndicator, StyleSheet, TouchableOpacity } from "react-native";
+import {
+  View,
+  Text,
+  ActivityIndicator,
+  StyleSheet,
+  TouchableOpacity,
+} from "react-native";
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
 
@@ -21,49 +27,63 @@ export default function AuthCallback() {
       const state = urlParams.get("state");
       const errorParam = urlParams.get("error");
 
-      // ── Google denied / user cancelled ──
+      // ── Not an OAuth redirect — go back to login ───────────────────────────
+      if (!code && !errorParam) {
+        if (window.opener) window.close();
+        else router.replace("/(auth)/login");
+        return;
+      }
+
+      // ── Google denied / user cancelled ────────────────────────────────────
       if (errorParam) {
-        router.replace("/(auth)/login");
+        const result = { success: false, error: "Google sign-in was cancelled." };
+        if (localStorage.getItem("google_auth_mode") === "popup") {
+          localStorage.setItem("google_auth_result", JSON.stringify(result));
+          window.close();
+        } else {
+          router.replace("/(auth)/login");
+        }
         return;
       }
 
-      // ── Not a Google OAuth redirect — this was the old popup path ──
-      // (BroadcastChannel / localStorage fallback, kept for native compatibility)
-      if (!code) {
-        router.replace("/(auth)/login");
-        return;
-      }
-
-      // ── Full-page redirect path: complete the PKCE exchange here ──
+      // ── Read PKCE data ─────────────────────────────────────────────────────
       const storedState = localStorage.getItem("google_pkce_state");
       const codeVerifier = localStorage.getItem("google_pkce_verifier");
       const redirectUri = localStorage.getItem("google_pkce_redirect_uri");
+      const isPopup = localStorage.getItem("google_auth_mode") === "popup";
 
-      // CSRF check
+      const fail = (msg: string) => {
+        const result = { success: false, error: msg };
+        if (isPopup) {
+          localStorage.setItem("google_auth_result", JSON.stringify(result));
+          window.close();
+        } else {
+          setErrorMsg(msg);
+          setStatus("error");
+        }
+      };
+
       if (state !== storedState) {
-        setErrorMsg("Security check failed (state mismatch). Please try signing in again.");
-        setStatus("error");
+        fail("Security check failed (state mismatch). Please try again.");
         return;
       }
-
       if (!codeVerifier || !redirectUri) {
-        setErrorMsg("Sign-in session expired. Please go back and try again.");
-        setStatus("error");
+        fail("Sign-in session expired. Please try again.");
         return;
       }
 
-      // Clean up localStorage
+      // Clean up PKCE keys (keep google_auth_mode until we write the result)
       localStorage.removeItem("google_pkce_verifier");
       localStorage.removeItem("google_pkce_state");
       localStorage.removeItem("google_pkce_redirect_uri");
 
-      // Exchange auth code for access token
+      // ── Exchange auth code for access token ───────────────────────────────
       try {
         const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
           method: "POST",
           headers: { "Content-Type": "application/x-www-form-urlencoded" },
           body: new URLSearchParams({
-            code,
+            code: code!,
             client_id: WEB_CLIENT_ID,
             redirect_uri: redirectUri,
             grant_type: "authorization_code",
@@ -74,21 +94,29 @@ export default function AuthCallback() {
         const tokens = await tokenRes.json();
 
         if (!tokenRes.ok || !tokens.access_token) {
-          const detail = tokens.error_description ?? tokens.error ?? "Token exchange failed.";
-          setErrorMsg(`Google Sign-In error: ${detail}`);
-          setStatus("error");
+          const detail =
+            tokens.error_description ?? tokens.error ?? "Token exchange failed.";
+          fail(`Google sign-in error: ${detail}`);
           return;
         }
 
-        // Get user info
+        // ── Get user info ──────────────────────────────────────────────────
         const ssoResult = await fetchUserInfo(tokens.access_token);
+
         if (!ssoResult.success) {
-          setErrorMsg(ssoResult.error);
-          setStatus("error");
+          fail(ssoResult.error);
           return;
         }
 
-        // Log in / create account
+        // ── Popup mode: store result and close ─────────────────────────────
+        if (isPopup) {
+          localStorage.setItem("google_auth_result", JSON.stringify(ssoResult));
+          localStorage.removeItem("google_auth_mode");
+          window.close();
+          return;
+        }
+
+        // ── Redirect mode: log in directly and navigate ────────────────────
         const loginResult = await loginWithSSO(
           "google",
           ssoResult.email,
@@ -103,14 +131,14 @@ export default function AuthCallback() {
 
         router.replace("/(main)/(tabs)/home");
       } catch (e: unknown) {
-        const msg = e instanceof Error ? e.message : "Unexpected error during sign-in.";
-        setErrorMsg(msg);
-        setStatus("error");
+        const msg =
+          e instanceof Error ? e.message : "Unexpected error during sign-in.";
+        fail(msg);
       }
     };
 
     run();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
