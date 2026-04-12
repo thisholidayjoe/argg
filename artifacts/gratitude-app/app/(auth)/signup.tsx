@@ -1,6 +1,7 @@
 import { useAuth, SignupData } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { useAppleAuth } from "@/hooks/useAppleAuth";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -23,6 +24,7 @@ export default function SignupScreen() {
   const { signup, loginWithSSO } = useAuth();
   const { skin } = useTheme();
   const signInWithGoogle = useGoogleAuth();
+  const signInWithApple = useAppleAuth();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
@@ -85,11 +87,23 @@ export default function SignupScreen() {
     }
   };
 
-  const handleAppleSSO = () => {
-    Alert.alert(
-      "Apple Sign-In",
-      "Apple Sign-In requires a native build deployed to the App Store. It is not available in this preview."
-    );
+  const handleAppleSSO = async () => {
+    setSsoLoading("apple");
+    const appleResult = await signInWithApple();
+    if (!appleResult.success) {
+      setSsoLoading(null);
+      if (!appleResult.cancelled) {
+        Alert.alert("Apple Sign-In", appleResult.error);
+      }
+      return;
+    }
+    const result = await loginWithSSO("apple", appleResult.email, appleResult.name ?? undefined);
+    setSsoLoading(null);
+    if (!result.success) {
+      Alert.alert("Sign-in failed", result.error || "Something went wrong.");
+    } else {
+      router.replace("/(main)/(tabs)/home");
+    }
   };
 
   const Checkbox = ({ value, onToggle, label }: { value: boolean; onToggle: () => void; label: string }) => (

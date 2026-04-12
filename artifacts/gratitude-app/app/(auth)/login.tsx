@@ -2,6 +2,7 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
+import { useAppleAuth } from "@/hooks/useAppleAuth";
 import { Feather } from "@expo/vector-icons";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
@@ -35,6 +36,7 @@ export default function LoginScreen() {
   const { login, loginWithSSO, resetPassword } = useAuth();
   const { skin } = useTheme();
   const signInWithGoogle = useGoogleAuth();
+  const signInWithApple = useAppleAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -138,7 +140,22 @@ export default function LoginScreen() {
   };
 
   const handleAppleSSO = async () => {
-    setLoginError("Apple Sign-In requires a native App Store build and is not available in this preview.");
+    setSsoLoading("apple");
+    const appleResult = await signInWithApple();
+    if (!appleResult.success) {
+      setSsoLoading(null);
+      if (!appleResult.cancelled) {
+        setLoginError(appleResult.error);
+      }
+      return;
+    }
+    const result = await loginWithSSO("apple", appleResult.email, appleResult.name ?? undefined);
+    setSsoLoading(null);
+    if (!result.success) {
+      setLoginError(result.error || "Something went wrong.");
+    } else {
+      router.replace("/(main)/(tabs)/home");
+    }
   };
 
   return (
