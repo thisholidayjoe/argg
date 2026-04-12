@@ -2,7 +2,7 @@ import { useAuth, SignupData } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import { useAppleAuth } from "@/hooks/useAppleAuth";
-import { Feather, AntDesign } from "@expo/vector-icons";
+import { Feather, AntDesign, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -199,7 +199,7 @@ export default function SignupScreen() {
               <ActivityIndicator color="#8B6914" size="small" />
             ) : (
               <>
-                <AntDesign name="apple1" size={20} color="#1a1006" />
+                <Ionicons name="logo-apple" size={22} color="#1a1006" />
                 <Text style={styles.ssoBtnText}>Continue with Apple</Text>
               </>
             )}
