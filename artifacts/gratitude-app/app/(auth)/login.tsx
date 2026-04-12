@@ -562,6 +562,8 @@ const styles = StyleSheet.create({
   modalPrimaryBtn: {
     borderRadius: 14,
     height: 52,
+    paddingHorizontal: 32,
+    alignSelf: "stretch",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 4,
