@@ -125,9 +125,7 @@ export default function SignupScreen() {
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.header}>
-        <Image source={require("@/assets/images/icon.png")} style={styles.logo} resizeMode="contain" />
-        <Image source={require("@/assets/images/argg-logo-white.png")} style={styles.arggLogo} resizeMode="contain" />
-        <Text style={styles.tagline}>A Reason to be Grateful, Going</Text>
+        <Image source={require("@/assets/images/argg-logo-black.png")} style={styles.arggLogo} resizeMode="contain" />
       </View>
 
       <View style={styles.form}>
@@ -209,8 +207,7 @@ const styles = StyleSheet.create({
   content: { paddingHorizontal: 28 },
   header: { alignItems: "center", marginBottom: 28 },
   logo: { width: 64, height: 64, borderRadius: 18, marginBottom: 10 },
-  arggLogo: { width: 140, height: 44, marginTop: 4 },
-  tagline: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50", marginTop: 4, letterSpacing: 0.5 },
+  arggLogo: { width: 220, height: 88, marginTop: 4 },
   form: { gap: 14 },
   title: { fontSize: 24, fontFamily: "Inter_700Bold", color: "#1a1006" },
   subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#7a6a50", marginBottom: 4 },
