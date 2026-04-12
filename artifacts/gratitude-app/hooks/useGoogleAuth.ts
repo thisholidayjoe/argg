@@ -4,6 +4,10 @@ import { useCallback } from "react";
 import { Platform } from "react-native";
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
+// Platform-specific IDs (fall back to web client ID to avoid render crash;
+// replace with real iOS/Android OAuth clients before App Store submission).
+const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || WEB_CLIENT_ID;
+const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || WEB_CLIENT_ID;
 const REDIRECT_PATH = "auth-callback";
 
 export type SSOResult =
@@ -43,9 +47,11 @@ export async function fetchUserInfo(accessToken: string): Promise<SSOResult> {
 export function useGoogleAuth(): () => Promise<SSOResult> {
   const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
 
-  // Only used on native
+  // Called unconditionally (Rules of Hooks) — all three IDs must be defined.
   const [request, _response, promptAsync] = Google.useAuthRequest({
     webClientId: WEB_CLIENT_ID,
+    iosClientId: IOS_CLIENT_ID,
+    androidClientId: ANDROID_CLIENT_ID,
     redirectUri,
   });
 
