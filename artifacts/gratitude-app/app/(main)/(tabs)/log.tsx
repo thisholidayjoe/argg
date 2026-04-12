@@ -1,6 +1,7 @@
 import { useApp, GratitudeEntry, MoodType } from "@/context/AppContext";
 import { Feather } from "@expo/vector-icons";
-import React, { useMemo } from "react";
+import { router } from "expo-router";
+import React, { useCallback, useMemo, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -8,6 +9,10 @@ import {
   FlatList,
   Platform,
   Dimensions,
+  TouchableOpacity,
+  Animated,
+  PanResponder,
+  Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Polyline, Circle, Line, Text as SvgText } from "react-native-svg";
@@ -15,6 +20,7 @@ import Svg, { Polyline, Circle, Line, Text as SvgText } from "react-native-svg";
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 const CHART_WIDTH = SCREEN_WIDTH - 40;
 const CHART_HEIGHT = 140;
+const SWIPE_WIDTH = 120;
 
 const CATEGORY_COLORS: Record<string, string> = {
   adventure: "#3b82f6",
@@ -107,7 +113,7 @@ function SentimentChart({ entries }: { entries: GratitudeEntry[] }) {
   );
 }
 
-function EntryCard({ entry }: { entry: GratitudeEntry }) {
+function EntryCardContent({ entry }: { entry: GratitudeEntry }) {
   const date = new Date(entry.date + "T12:00:00");
   const formatted = date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
 
@@ -132,10 +138,148 @@ function EntryCard({ entry }: { entry: GratitudeEntry }) {
   );
 }
 
+function SwipeableEntryCard({
+  entry,
+  onEdit,
+  onDelete,
+}: {
+  entry: GratitudeEntry;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const translateX = useRef(new Animated.Value(0)).current;
+  const isOpen = useRef(false);
+  const startX = useRef(0);
+
+  const close = useCallback(() => {
+    Animated.spring(translateX, {
+      toValue: 0,
+      useNativeDriver: true,
+      bounciness: 4,
+    }).start();
+    isOpen.current = false;
+  }, [translateX]);
+
+  const open = useCallback(() => {
+    Animated.spring(translateX, {
+      toValue: -SWIPE_WIDTH,
+      useNativeDriver: true,
+      bounciness: 4,
+    }).start();
+    isOpen.current = true;
+  }, [translateX]);
+
+  const panResponder = useRef(
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => false,
+      onMoveShouldSetPanResponder: (_, gs) => {
+        const isHorizontal = Math.abs(gs.dx) > Math.abs(gs.dy) * 1.5;
+        return isHorizontal && Math.abs(gs.dx) > 8;
+      },
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: () => {
+        startX.current = isOpen.current ? -SWIPE_WIDTH : 0;
+        translateX.setOffset(startX.current);
+        translateX.setValue(0);
+      },
+      onPanResponderMove: (_, gs) => {
+        const clamped = Math.max(-SWIPE_WIDTH, Math.min(0, gs.dx));
+        translateX.setValue(clamped);
+      },
+      onPanResponderRelease: (_, gs) => {
+        translateX.flattenOffset();
+        const current = startX.current + gs.dx;
+        if (gs.vx < -0.3 || current < -SWIPE_WIDTH / 2) {
+          open();
+        } else {
+          close();
+        }
+      },
+    })
+  ).current;
+
+  return (
+    <View style={styles.swipeRow}>
+      <View style={styles.actionPanel}>
+        <TouchableOpacity
+          style={styles.editAction}
+          onPress={() => { close(); onEdit(); }}
+          activeOpacity={0.85}
+        >
+          <Feather name="edit-2" size={18} color="#fff" />
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.deleteAction}
+          onPress={() => { close(); onDelete(); }}
+          activeOpacity={0.85}
+        >
+          <Feather name="trash-2" size={18} color="#fff" />
+        </TouchableOpacity>
+      </View>
+
+      <Animated.View
+        style={{ transform: [{ translateX }], flex: 1 }}
+        {...panResponder.panHandlers}
+      >
+        <EntryCardContent entry={entry} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function DeleteModal({
+  visible,
+  onCancel,
+  onConfirm,
+}: {
+  visible: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+      <View style={styles.modalOverlay}>
+        <View style={styles.modalCard}>
+          <Feather name="trash-2" size={28} color="#ef4444" style={{ alignSelf: "center" }} />
+          <Text style={styles.modalTitle}>Delete this entry?</Text>
+          <Text style={styles.modalBody}>This will permanently remove the entry from your log. This action cannot be undone.</Text>
+          <View style={styles.modalButtons}>
+            <TouchableOpacity style={styles.cancelBtn} onPress={onCancel} activeOpacity={0.8}>
+              <Text style={styles.cancelBtnText} numberOfLines={1}>Cancel</Text>
+            </TouchableOpacity>
+            <TouchableOpacity style={styles.deleteBtn} onPress={onConfirm} activeOpacity={0.8}>
+              <Text style={styles.deleteBtnText} numberOfLines={1}>Delete</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export default function LogScreen() {
   const insets = useSafeAreaInsets();
-  const { entries } = useApp();
+  const { entries, deleteEntry } = useApp();
   const sorted = useMemo(() => [...entries].sort((a, b) => b.date.localeCompare(a.date)), [entries]);
+  const [pendingDelete, setPendingDelete] = useState<GratitudeEntry | null>(null);
+
+  const handleEdit = useCallback((entry: GratitudeEntry) => {
+    router.push({
+      pathname: "/(main)/entry",
+      params: {
+        category: entry.category,
+        entryId: entry.id,
+        initialText: entry.text,
+      },
+    });
+  }, []);
+
+  const handleDeleteConfirm = useCallback(async () => {
+    if (pendingDelete) {
+      await deleteEntry(pendingDelete.id);
+      setPendingDelete(null);
+    }
+  }, [pendingDelete, deleteEntry]);
 
   const ListHeader = () => (
     <View>
@@ -155,7 +299,13 @@ export default function LogScreen() {
       <FlatList
         data={sorted}
         keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <EntryCard entry={item} />}
+        renderItem={({ item }) => (
+          <SwipeableEntryCard
+            entry={item}
+            onEdit={() => handleEdit(item)}
+            onDelete={() => setPendingDelete(item)}
+          />
+        )}
         ListHeaderComponent={ListHeader}
         ListEmptyComponent={
           <View style={styles.emptyState}>
@@ -166,6 +316,12 @@ export default function LogScreen() {
         }
         contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}
         showsVerticalScrollIndicator={false}
+      />
+
+      <DeleteModal
+        visible={!!pendingDelete}
+        onCancel={() => setPendingDelete(null)}
+        onConfirm={handleDeleteConfirm}
       />
     </View>
   );
@@ -205,6 +361,33 @@ const styles = StyleSheet.create({
     maxWidth: 220,
   },
   sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#1a1006", marginBottom: 6 },
+
+  swipeRow: {
+    position: "relative",
+    borderRadius: 18,
+    overflow: "hidden",
+  },
+  actionPanel: {
+    position: "absolute",
+    right: 0,
+    top: 0,
+    bottom: 0,
+    width: SWIPE_WIDTH,
+    flexDirection: "row",
+  },
+  editAction: {
+    flex: 1,
+    backgroundColor: "#3b82f6",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteAction: {
+    flex: 1,
+    backgroundColor: "#ef4444",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
   entryCard: {
     backgroundColor: "#ffffff",
     borderRadius: 18,
@@ -231,4 +414,71 @@ const styles = StyleSheet.create({
   emptyState: { alignItems: "center", gap: 10, paddingVertical: 48 },
   emptyText: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#3a2e1a" },
   emptySubtext: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#7a6a50" },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+  },
+  modalCard: {
+    backgroundColor: "#faf7f2",
+    borderRadius: 24,
+    padding: 28,
+    width: "100%",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "#e8e0d0",
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: "Inter_700Bold",
+    color: "#1a1006",
+    textAlign: "center",
+  },
+  modalBody: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "#7a6a50",
+    textAlign: "center",
+    lineHeight: 20,
+  },
+  modalButtons: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 8,
+  },
+  cancelBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "#f0ebe0",
+    borderWidth: 1,
+    borderColor: "#e8e0d0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cancelBtnText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#3a2e1a",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
+  deleteBtn: {
+    flex: 1,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: "#ef4444",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  deleteBtnText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#ffffff",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
+  },
 });

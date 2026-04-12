@@ -28,6 +28,8 @@ type AppContextType = {
   currentDailyBg: number;
   addEntry: (entry: Omit<GratitudeEntry, "id" | "createdAt">) => Promise<GratitudeEntry>;
   updateEntryMood: (entryId: string, mood: MoodType) => Promise<void>;
+  updateEntryText: (entryId: string, text: string) => Promise<void>;
+  deleteEntry: (entryId: string) => Promise<void>;
   addQuote: (text: string, author: string) => Promise<void>;
   deleteQuote: (id: string) => Promise<void>;
   getDailyQuote: () => Quote | null;
@@ -116,6 +118,22 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
     setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, mood } : e));
   }, []);
 
+  const updateEntryText = useCallback(async (entryId: string, text: string) => {
+    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
+    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
+    const updated = all.map((e) => e.id === entryId ? { ...e, text } : e);
+    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, text } : e));
+  }, []);
+
+  const deleteEntry = useCallback(async (entryId: string) => {
+    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
+    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
+    const updated = all.filter((e) => e.id !== entryId);
+    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    setEntries((prev) => prev.filter((e) => e.id !== entryId));
+  }, []);
+
   const addQuote = useCallback(async (text: string, author: string) => {
     const newQuote: Quote = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
@@ -149,7 +167,7 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
   const refreshQuotes = useCallback(() => loadQuotes(), [loadQuotes]);
 
   return (
-    <AppContext.Provider value={{ entries, quotes, todayEntry, currentDailyBg, addEntry, updateEntryMood, addQuote, deleteQuote, getDailyQuote, refreshEntries, refreshQuotes }}>
+    <AppContext.Provider value={{ entries, quotes, todayEntry, currentDailyBg, addEntry, updateEntryMood, updateEntryText, deleteEntry, addQuote, deleteQuote, getDailyQuote, refreshEntries, refreshQuotes }}>
       {children}
     </AppContext.Provider>
   );

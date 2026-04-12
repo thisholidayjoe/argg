@@ -27,51 +27,67 @@ const BACKGROUNDS = [
   require("@/assets/images/daily_bg_3.png"),
 ];
 
-const CATEGORY_CONFIG: Record<GratitudeCategory, { label: string; placeholder: string }> = {
+const CATEGORY_CONFIG: Record<GratitudeCategory, { label: string; editLabel: string; placeholder: string }> = {
   adventure: {
     label: "Congrats! Let's categorize that as the Adventure of life.",
+    editLabel: "Edit your Adventure entry.",
     placeholder: "Describe what you learned/tried and why you're grateful for it...",
   },
   romance: {
     label: "Congrats! Let's categorize that as the Romance of life.",
+    editLabel: "Edit your Romance entry.",
     placeholder: "Describe the simple pleasure and why you're grateful for it...",
   },
   grit: {
     label: "Congrats! Let's categorize that as the Grit of life.",
+    editLabel: "Edit your Grit entry.",
     placeholder: "Describe what was hard and why you're grateful for it...",
   },
   grace: {
     label: "Congrats! Let's categorize that as the Grace of life.",
+    editLabel: "Edit your Grace entry.",
     placeholder: "Describe the forgiveness you gave/received and why you're grateful for it...",
   },
 };
 
 export default function EntryScreen() {
   const insets = useSafeAreaInsets();
-  const { category } = useLocalSearchParams<{ category: GratitudeCategory }>();
+  const { category, entryId, initialText } = useLocalSearchParams<{
+    category: GratitudeCategory;
+    entryId?: string;
+    initialText?: string;
+  }>();
   const { user } = useAuth();
-  const { addEntry, currentDailyBg } = useApp();
+  const { addEntry, updateEntryText, currentDailyBg } = useApp();
   const { skin } = useTheme();
-  const [text, setText] = useState("");
+  const isEditMode = !!entryId;
+  const [text, setText] = useState(initialText ?? "");
   const [loading, setLoading] = useState(false);
   const bgImage = BACKGROUNDS[currentDailyBg];
 
   const config = category ? CATEGORY_CONFIG[category] : CATEGORY_CONFIG.adventure;
 
-  const handleLogIt = async () => {
+  const handleSave = async () => {
     if (!text.trim()) return;
-    if (!user) return;
     setLoading(true);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    const entry = await addEntry({
-      userId: user.id,
-      date: new Date().toISOString().split("T")[0],
-      category: category || "adventure",
-      text: text.trim(),
-      mood: null,
-    });
-    setLoading(false);
-    router.replace({ pathname: "/(main)/complete", params: { entryId: entry.id } });
+
+    if (isEditMode) {
+      await updateEntryText(entryId!, text.trim());
+      setLoading(false);
+      router.replace("/(main)/(tabs)/log");
+    } else {
+      if (!user) { setLoading(false); return; }
+      const entry = await addEntry({
+        userId: user.id,
+        date: new Date().toISOString().split("T")[0],
+        category: category || "adventure",
+        text: text.trim(),
+        mood: null,
+      });
+      setLoading(false);
+      router.replace({ pathname: "/(main)/complete", params: { entryId: entry.id } });
+    }
   };
 
   return (
@@ -79,7 +95,11 @@ export default function EntryScreen() {
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.topBtn} testID="close-btn">
+        <TouchableOpacity
+          onPress={() => (isEditMode ? router.replace("/(main)/(tabs)/log") : router.back())}
+          style={styles.topBtn}
+          testID="close-btn"
+        >
           <Feather name="x" size={22} color="#fff" />
         </TouchableOpacity>
         <Image source={require("@/assets/images/argg-logo-white.png")} style={styles.arggLogo} resizeMode="contain" />
@@ -96,7 +116,9 @@ export default function EntryScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.entryCard}>
-          <Text style={styles.cardLabel}>{config.label}</Text>
+          <Text style={styles.cardLabel}>
+            {isEditMode ? config.editLabel : config.label}
+          </Text>
 
           <TextInput
             style={styles.textArea}
@@ -114,16 +136,16 @@ export default function EntryScreen() {
           <View style={styles.buttonRow}>
             <TouchableOpacity
               style={styles.backBtn}
-              onPress={() => router.back()}
+              onPress={() => (isEditMode ? router.replace("/(main)/(tabs)/log") : router.back())}
               activeOpacity={0.8}
             >
-              <Feather name="arrow-left" size={18} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.backBtnText} numberOfLines={1}>Back</Text>
+              <Feather name={isEditMode ? "x" : "arrow-left"} size={18} color="rgba(255,255,255,0.8)" />
+              <Text style={styles.backBtnText} numberOfLines={1}>{isEditMode ? "Cancel" : "Back"}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               style={[styles.logBtn, { backgroundColor: skin.btnBg }, (!text.trim() || loading) && styles.logBtnDisabled]}
-              onPress={handleLogIt}
+              onPress={handleSave}
               disabled={!text.trim() || loading}
               activeOpacity={0.85}
               testID="log-it-btn"
@@ -132,7 +154,9 @@ export default function EntryScreen() {
                 <ActivityIndicator color={skin.btnText} size="small" />
               ) : (
                 <>
-                  <Text style={[styles.logBtnText, { color: skin.btnText }]} numberOfLines={1}>Log It</Text>
+                  <Text style={[styles.logBtnText, { color: skin.btnText }]} numberOfLines={1}>
+                    {isEditMode ? "Save Changes" : "Log It"}
+                  </Text>
                   <Feather name="check" size={18} color={skin.btnText} />
                 </>
               )}
