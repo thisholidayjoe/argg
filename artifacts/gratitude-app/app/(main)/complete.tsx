@@ -4,7 +4,7 @@ import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   View,
   Text,
@@ -54,14 +54,30 @@ export default function CompleteScreen() {
   const { updateEntryMood, getDailyQuote, currentDailyBg } = useApp();
   const { skin } = useTheme();
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [confirmKey, setConfirmKey] = useState(0);
+  const confirmFade = useRef(new Animated.Value(0)).current;
   const quote = getDailyQuote();
   const bgImage = BACKGROUNDS[currentDailyBg];
 
+  useEffect(() => {
+    if (confirmKey === 0) return;
+    confirmFade.setValue(0);
+    Animated.timing(confirmFade, {
+      toValue: 1,
+      duration: 280,
+      useNativeDriver: true,
+    }).start();
+  }, [confirmKey]);
+
   const handleMood = async (mood: MoodType) => {
-    if (!entryId) return;
+    if (!entryId || isSaving) return;
+    setIsSaving(true);
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     setSelectedMood(mood);
+    setConfirmKey((k) => k + 1);
     await updateEntryMood(entryId, mood);
+    setIsSaving(false);
   };
 
   return (
@@ -105,7 +121,9 @@ export default function CompleteScreen() {
           </View>
 
           {selectedMood && (
-            <Text style={styles.moodConfirm}>Logged. Take care of yourself today.</Text>
+            <Animated.Text style={[styles.moodConfirm, { opacity: confirmFade }]}>
+              {confirmKey > 1 ? "Updated. Tap any icon to change." : "Saved. Tap any icon to change."}
+            </Animated.Text>
           )}
         </View>
 
