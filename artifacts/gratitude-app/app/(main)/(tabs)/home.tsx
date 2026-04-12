@@ -17,7 +17,6 @@ import {
   ImageBackground,
   Animated,
   Platform,
-  ScrollView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -141,13 +140,11 @@ export default function HomeScreen() {
         />
       </View>
 
-      <ScrollView
-        contentContainerStyle={[
+      <View
+        style={[
           styles.content,
           { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) },
         ]}
-        scrollEnabled={false}
-        style={{ flex: 1 }}
       >
         {isAlreadyLogged && !showMore ? (
           <View style={[styles.alreadyLoggedContainer, glassStyle]}>
@@ -186,7 +183,7 @@ export default function HomeScreen() {
             </View>
           </View>
         )}
-      </ScrollView>
+      </View>
     </ImageBackground>
     </>
   );
