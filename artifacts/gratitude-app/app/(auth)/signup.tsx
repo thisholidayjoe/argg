@@ -155,9 +155,6 @@ export default function SignupScreen() {
 
         <View style={styles.consentBox}>
           <Text style={styles.consentTitle}>Communication Preferences</Text>
-          <Text style={styles.consentDesc}>
-            In accordance with GDPR and CCPA, please indicate how you'd like to receive updates from us. You may withdraw consent at any time in settings.
-          </Text>
           <Checkbox
             value={consentEmail}
             onToggle={() => { setConsentEmail(!consentEmail); setFormError(null); }}
