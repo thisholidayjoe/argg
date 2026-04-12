@@ -4,10 +4,16 @@ import { useCallback } from "react";
 import { Platform } from "react-native";
 
 const WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID ?? "";
-// Platform-specific IDs (fall back to web client ID to avoid render crash;
-// replace with real iOS/Android OAuth clients before App Store submission).
-const IOS_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID || WEB_CLIENT_ID;
-const ANDROID_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID || WEB_CLIENT_ID;
+// Must be non-empty strings to avoid a render-time throw in Google.useAuthRequest.
+// Replace with real iOS / Android OAuth client IDs before App Store submission.
+const IOS_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ||
+  WEB_CLIENT_ID ||
+  "not-configured";
+const ANDROID_CLIENT_ID =
+  process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ||
+  WEB_CLIENT_ID ||
+  "not-configured";
 const REDIRECT_PATH = "auth-callback";
 
 export type SSOResult =
@@ -142,6 +148,14 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
     }
 
     // ── Native: expo-auth-session (ASWebAuthSession / Chrome Custom Tab) ──────
+    const nativeId = Platform.OS === "ios" ? IOS_CLIENT_ID : ANDROID_CLIENT_ID;
+    if (nativeId === "not-configured") {
+      return {
+        success: false,
+        error: "Google Sign-In requires a native build with a platform-specific OAuth client ID. Use email/password sign-in in Expo Go.",
+      };
+    }
+
     const result = await promptAsync();
 
     if (result.type === "success" && result.authentication?.accessToken) {
