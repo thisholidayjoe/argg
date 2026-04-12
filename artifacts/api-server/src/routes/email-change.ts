@@ -51,7 +51,7 @@ router.post("/email-change/request", async (req, res): Promise<void> => {
 
   try {
     await resend.emails.send({
-      from: "ARGG <noreply@resend.dev>",
+      from: "ARGG <noreply@argg.app>",
       to: newEmail,
       subject: "Confirm your new email address for ARGG",
       html: `

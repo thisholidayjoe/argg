@@ -39,7 +39,7 @@ router.post("/verify-email/request", async (req, res): Promise<void> => {
 
   try {
     await resend.emails.send({
-      from: "ARGG <noreply@resend.dev>",
+      from: "ARGG <noreply@argg.app>",
       to: email,
       subject: "Verify your ARGG account",
       html: `

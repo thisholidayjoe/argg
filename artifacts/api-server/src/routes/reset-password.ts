@@ -38,7 +38,7 @@ router.post("/reset-password/request", async (req, res): Promise<void> => {
 
   try {
     await resend.emails.send({
-      from: "ARGG <noreply@resend.dev>",
+      from: "ARGG <noreply@argg.app>",
       to: email,
       subject: "Reset your ARGG password",
       html: `
