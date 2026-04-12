@@ -1,6 +1,7 @@
 import { useApp, Quote } from "@/context/AppContext";
-import { useAuth } from "@/context/AuthContext";
+import { useAuth, User } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
@@ -17,11 +18,12 @@ import {
   Alert,
   ActivityIndicator,
   ScrollView,
+  RefreshControl,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-type Tab = "quotes" | "photos";
+type Tab = "quotes" | "photos" | "users";
 
 type Photo = {
   id: string;
@@ -50,6 +52,22 @@ export default function AdminScreen() {
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [uploading, setUploading] = useState(false);
 
+  const [allUsers, setAllUsers] = useState<(User & { password?: string })[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+
+  const fetchUsers = useCallback(async () => {
+    setLoadingUsers(true);
+    try {
+      const raw = await AsyncStorage.getItem("argg_users");
+      if (raw) setAllUsers(JSON.parse(raw));
+      else setAllUsers([]);
+    } catch {
+      setAllUsers([]);
+    } finally {
+      setLoadingUsers(false);
+    }
+  }, []);
+
   const fetchPhotos = useCallback(async () => {
     setLoadingPhotos(true);
     try {
@@ -62,8 +80,11 @@ export default function AdminScreen() {
   }, []);
 
   useEffect(() => {
-    if (user?.isAdmin) fetchPhotos();
-  }, [user, fetchPhotos]);
+    if (user?.isAdmin) {
+      fetchPhotos();
+      fetchUsers();
+    }
+  }, [user, fetchPhotos, fetchUsers]);
 
   if (!user?.isAdmin) {
     return (
@@ -323,6 +344,86 @@ export default function AdminScreen() {
     </ScrollView>
   );
 
+  const UsersTab = () => {
+    const ssoProviderLabel = (email: string) => {
+      if (email.startsWith("sso_google_")) return "Google";
+      if (email.startsWith("sso_apple_")) return "Apple";
+      return null;
+    };
+
+    const formatDate = (iso: string) => {
+      try {
+        return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+      } catch {
+        return iso;
+      }
+    };
+
+    return (
+      <ScrollView
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={loadingUsers} onRefresh={fetchUsers} tintColor="#8B6914" />}
+      >
+        <View style={styles.usersSummaryCard}>
+          <Feather name="users" size={22} color="#8B6914" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.addTitle}>Registered Users</Text>
+            <Text style={styles.uploadNote}>{allUsers.length} account{allUsers.length !== 1 ? "s" : ""} total · pull to refresh</Text>
+          </View>
+        </View>
+
+        {loadingUsers ? (
+          <ActivityIndicator color="#8B6914" style={{ marginTop: 32 }} />
+        ) : allUsers.length === 0 ? (
+          <View style={styles.empty}>
+            <Feather name="users" size={32} color="#d4c8b0" />
+            <Text style={styles.emptyText}>No registered users yet.</Text>
+          </View>
+        ) : (
+          allUsers
+            .slice()
+            .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+            .map((u) => {
+              const ssoProvider = ssoProviderLabel(u.email);
+              return (
+                <View key={u.id} style={styles.userCard}>
+                  <View style={styles.userCardTop}>
+                    <View style={styles.userAvatar}>
+                      <Text style={styles.userAvatarText}>{u.username.charAt(0).toUpperCase()}</Text>
+                    </View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <View style={styles.userNameRow}>
+                        <Text style={styles.userUsername}>@{u.username}</Text>
+                        {u.isAdmin && (
+                          <View style={styles.badge}>
+                            <Text style={styles.badgeText}>Admin</Text>
+                          </View>
+                        )}
+                        {ssoProvider && (
+                          <View style={[styles.badge, styles.badgeSSO]}>
+                            <Text style={[styles.badgeText, styles.badgeSSOText]}>{ssoProvider}</Text>
+                          </View>
+                        )}
+                      </View>
+                      {!ssoProvider && (
+                        <Text style={styles.userEmail} numberOfLines={1}>{u.email}</Text>
+                      )}
+                    </View>
+                    <View style={[styles.verifiedDot, { backgroundColor: u.emailVerified ? "#27ae60" : "#e74c3c" }]} />
+                  </View>
+                  <View style={styles.userCardMeta}>
+                    <Text style={styles.userMetaText}>Joined {formatDate(u.createdAt)}</Text>
+                    <Text style={styles.userMetaText}>{u.emailVerified ? "Verified" : "Unverified"}</Text>
+                  </View>
+                </View>
+              );
+            })
+        )}
+      </ScrollView>
+    );
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 0) }]}>
       <View style={styles.header}>
@@ -348,9 +449,16 @@ export default function AdminScreen() {
           <Feather name="message-square" size={15} color={activeTab === "quotes" ? "#8B6914" : "#7a6a50"} />
           <Text style={[styles.tabBtnText, activeTab === "quotes" && styles.tabBtnTextActive]}>Quotes</Text>
         </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tabBtn, activeTab === "users" && styles.tabBtnActive]}
+          onPress={() => setActiveTab("users")}
+        >
+          <Feather name="users" size={15} color={activeTab === "users" ? "#8B6914" : "#7a6a50"} />
+          <Text style={[styles.tabBtnText, activeTab === "users" && styles.tabBtnTextActive]}>Users</Text>
+        </TouchableOpacity>
       </View>
 
-      {activeTab === "quotes" ? <QuotesTab /> : <PhotosTab />}
+      {activeTab === "quotes" ? <QuotesTab /> : activeTab === "users" ? <UsersTab /> : <PhotosTab />}
     </View>
   );
 }
@@ -491,6 +599,53 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     padding: 6,
   },
+  usersSummaryCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    backgroundColor: "#ffffff",
+    borderRadius: 20,
+    padding: 18,
+    marginBottom: 8,
+    borderWidth: 1,
+    borderColor: "#e8e0d0",
+  },
+  userCard: {
+    backgroundColor: "#ffffff",
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: "#e8e0d0",
+    gap: 10,
+  },
+  userCardTop: { flexDirection: "row", alignItems: "center", gap: 12 },
+  userAvatar: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    backgroundColor: "#f4efe6",
+    borderWidth: 1,
+    borderColor: "#d4c8b0",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  userAvatarText: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#8B6914" },
+  userNameRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 },
+  userUsername: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#1a1006" },
+  userEmail: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50" },
+  verifiedDot: { width: 10, height: 10, borderRadius: 5, flexShrink: 0 },
+  badge: {
+    backgroundColor: "#8B6914",
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 2,
+  },
+  badgeText: { fontSize: 10, fontFamily: "Inter_700Bold", color: "#fff", textTransform: "uppercase", letterSpacing: 0.5 },
+  badgeSSO: { backgroundColor: "#1a1006" },
+  badgeSSOText: { color: "#faf7f2" },
+  userCardMeta: { flexDirection: "row", justifyContent: "space-between" },
+  userMetaText: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#b0a080" },
   accessDenied: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#faf7f2" },
   deniedText: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#3a2e1a" },
   backBtn: { backgroundColor: "#8B6914", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
