@@ -52,7 +52,13 @@ const DEFAULT_QUOTES: Quote[] = [
 ];
 
 function getTodayString() {
-  return new Date().toISOString().split("T")[0];
+  // Use local date parts — toISOString() returns UTC which can be a different
+  // calendar day than the device's local date (e.g. 8 PM EST = next day UTC).
+  const now = new Date();
+  const y = now.getFullYear();
+  const m = String(now.getMonth() + 1).padStart(2, "0");
+  const d = String(now.getDate()).padStart(2, "0");
+  return `${y}-${m}-${d}`;
 }
 
 function getDailyBgIndex(): number {
@@ -68,6 +74,16 @@ function getDailyBgIndex(): number {
 export function AppProvider({ children, userId }: { children: React.ReactNode; userId: string }) {
   const [entries, setEntries] = useState<GratitudeEntry[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
+  // Reactive local date — refreshes every minute so the screen resets at midnight
+  // even when the app is left open overnight.
+  const [currentDate, setCurrentDate] = useState(getTodayString);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      const newDate = getTodayString();
+      setCurrentDate((prev) => (prev !== newDate ? newDate : prev));
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const currentDailyBg = getDailyBgIndex();
 
   const loadEntries = useCallback(async (uid: string) => {
@@ -94,7 +110,7 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
     loadQuotes();
   }, [userId, loadEntries, loadQuotes]);
 
-  const todayEntry = entries.find((e) => e.date === getTodayString()) || null;
+  const todayEntry = entries.find((e) => e.date === currentDate) || null;
 
   const addEntry = useCallback(async (entry: Omit<GratitudeEntry, "id" | "createdAt">) => {
     const newEntry: GratitudeEntry = {

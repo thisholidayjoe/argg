@@ -1,4 +1,4 @@
-import { useApp, GratitudeCategory } from "@/context/AppContext";
+import { useApp, GratitudeCategory, getTodayString } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
@@ -80,7 +80,7 @@ export default function EntryScreen() {
       if (!user) { setLoading(false); return; }
       const entry = await addEntry({
         userId: user.id,
-        date: new Date().toISOString().split("T")[0],
+        date: getTodayString(),
         category: category || "adventure",
         text: text.trim(),
         mood: null,
