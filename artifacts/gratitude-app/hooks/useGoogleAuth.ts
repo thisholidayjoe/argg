@@ -23,10 +23,28 @@ async function fetchUserInfo(accessToken: string): Promise<SSOResult> {
   }
 }
 
+async function exchangeCode(
+  code: string,
+  codeVerifier: string,
+  redirectUri: string
+): Promise<string | null> {
+  try {
+    const tokenResponse = await AuthSession.exchangeCodeAsync(
+      {
+        code,
+        redirectUri,
+        clientId: WEB_CLIENT_ID,
+        extraParams: { code_verifier: codeVerifier },
+      },
+      { tokenEndpoint: "https://oauth2.googleapis.com/token" }
+    );
+    return tokenResponse.accessToken ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function useGoogleAuth(): () => Promise<SSOResult> {
-  // Always point the redirect at our custom /auth-callback route.
-  // That page uses '*' as postMessage target, bypassing the Replit iframe
-  // sandbox restriction that silently drops same-origin postMessages.
   const redirectUri = AuthSession.makeRedirectUri({ path: REDIRECT_PATH });
 
   const [request, _response, promptAsync] = Google.useAuthRequest({
@@ -39,98 +57,96 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
       return { success: false, error: "Google Sign-In is not configured yet." };
     }
 
-    // --- Set up fallback listeners BEFORE opening the popup ---
-    // If window.opener.postMessage works, promptAsync() resolves with 'success'.
-    // If it doesn't (Replit sandbox), auth-callback.tsx fires BroadcastChannel
-    // or writes to localStorage, and we pick that up here to complete the flow.
-    let fallbackResolve: ((url: string | null) => void) | null = null;
+    // --- Fallback listeners (BroadcastChannel + localStorage) ---
+    // These fire when auth-callback.tsx falls back to non-opener methods.
+    // Set up BEFORE opening the popup so no messages are missed.
     let bcChannel: BroadcastChannel | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
 
     const fallbackUrlPromise = new Promise<string | null>((resolve) => {
       if (Platform.OS !== "web") { resolve(null); return; }
 
-      fallbackResolve = resolve;
       const startTs = Date.now();
 
-      // BroadcastChannel listener (fires while popup is still open)
       try {
         bcChannel = new BroadcastChannel("expo_auth_session_bc");
         bcChannel.onmessage = (event) => {
           if (event.data?.url) {
-            bcChannel?.close();
-            bcChannel = null;
+            bcChannel?.close(); bcChannel = null;
             if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
             resolve(event.data.url as string);
           }
         };
       } catch { /* BroadcastChannel not supported */ }
 
-      // localStorage polling (last resort, fires after popup closes)
       pollTimer = setInterval(() => {
         try {
           const raw = localStorage.getItem("expo_auth_callback");
           if (raw) {
             const { url, ts } = JSON.parse(raw) as { url: string; ts: number };
             if (ts > startTs) {
-              clearInterval(pollTimer!);
-              pollTimer = null;
-              bcChannel?.close();
-              bcChannel = null;
+              clearInterval(pollTimer!); pollTimer = null;
+              bcChannel?.close(); bcChannel = null;
               localStorage.removeItem("expo_auth_callback");
               resolve(url);
             }
           }
         } catch { /* ignore */ }
         if (Date.now() - startTs > 120_000) {
-          clearInterval(pollTimer!);
-          pollTimer = null;
+          clearInterval(pollTimer!); pollTimer = null;
           resolve(null);
         }
       }, 500);
     });
 
-    // --- Open Google OAuth popup ---
+    // --- Open the Google popup ---
     const result = await promptAsync();
 
-    // Clean up listeners if promptAsync resolved normally
-    bcChannel?.close();
-    if (pollTimer) clearInterval(pollTimer);
-    fallbackResolve?.(null); // release the fallback promise
-
-    // --- Happy path: opener.postMessage worked, expo-auth-session did PKCE exchange ---
+    // --- Path 1: auto-exchange already completed ---
     if (result.type === "success" && result.authentication?.accessToken) {
+      bcChannel?.close();
+      if (pollTimer) clearInterval(pollTimer);
       return fetchUserInfo(result.authentication.accessToken);
     }
 
-    // --- Fallback path: popup used BroadcastChannel or localStorage ---
-    // promptAsync resolves with 'dismiss' after the popup closes.
-    // fallbackUrlPromise may already be resolved with the auth URL.
-    const fallbackUrl = await fallbackUrlPromise;
+    // --- Path 2: we got the code but exchange hasn't run yet ---
+    // promptAsync() resolves with the raw redirect params before
+    // the internal PKCE exchange finishes — do it ourselves.
+    const params = result.type === "success" ? (result as any).params as Record<string, string> : null;
+    const code = params?.code;
+    const codeVerifier = request?.codeVerifier;
+
+    if (code && codeVerifier) {
+      bcChannel?.close();
+      if (pollTimer) clearInterval(pollTimer);
+      const accessToken = await exchangeCode(code, codeVerifier, redirectUri);
+      if (accessToken) return fetchUserInfo(accessToken);
+    }
+
+    // --- Path 3: BroadcastChannel / localStorage fallback ---
+    // Wait up to 6 seconds for auth-callback.tsx to post the URL
+    // (covers cases where opener.postMessage was blocked and the
+    // popup used BroadcastChannel after loading auth-callback).
+    const fallbackUrl = await Promise.race([
+      fallbackUrlPromise,
+      new Promise<null>((r) => setTimeout(() => r(null), 6000)),
+    ]);
+
+    bcChannel?.close();
+    if (pollTimer) clearInterval(pollTimer);
+
     if (fallbackUrl) {
       try {
         const url = new URL(fallbackUrl);
-        const code = url.searchParams.get("code");
-        const codeVerifier = request?.codeVerifier;
-        if (!code) return { success: false, error: "No authorization code in callback." };
-        if (!codeVerifier) return { success: false, error: "PKCE verifier missing." };
-
-        const tokenResponse = await AuthSession.exchangeCodeAsync(
-          {
-            code,
-            redirectUri,
-            clientId: WEB_CLIENT_ID,
-            extraParams: { code_verifier: codeVerifier },
-          },
-          { tokenEndpoint: "https://oauth2.googleapis.com/token" }
-        );
-        return fetchUserInfo(tokenResponse.accessToken ?? "");
-      } catch (e) {
-        return { success: false, error: "Token exchange failed. Please try again." };
-      }
+        const fallbackCode = url.searchParams.get("code");
+        if (fallbackCode && codeVerifier) {
+          const accessToken = await exchangeCode(fallbackCode, codeVerifier, redirectUri);
+          if (accessToken) return fetchUserInfo(accessToken);
+        }
+      } catch { /* ignore */ }
     }
 
-    // --- User cancelled or something else went wrong ---
+    // --- Cancelled or unknown failure ---
     if (result.type === "cancel" || result.type === "dismiss") {
       return { success: false, error: "Cancelled", cancelled: true };
     }
