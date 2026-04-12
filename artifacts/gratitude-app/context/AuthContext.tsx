@@ -43,7 +43,7 @@ const AuthContext = createContext<AuthContextType | null>(null);
 
 const USERS_KEY = "argg_users";
 const CURRENT_USER_KEY = "argg_current_user";
-const ADMIN_EMAIL = "admin@argg.app";
+const ADMIN_EMAIL = "jfreeman@digitopia.agency";
 
 async function getUsers(): Promise<Array<User & { password: string }>> {
   const raw = await AsyncStorage.getItem(USERS_KEY);
