@@ -288,8 +288,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   logMoreBtnText: {
-    fontSize: 15,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   viewLogBtn: {
     flex: 1,
@@ -303,8 +305,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   viewLogBtnText: {
-    fontSize: 15,
+    fontSize: 13,
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
 });

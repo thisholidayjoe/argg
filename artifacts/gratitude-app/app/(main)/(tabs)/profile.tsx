@@ -344,7 +344,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   saveBtnDisabled: { opacity: 0.4 },
-  saveBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#faf7f2" },
+  saveBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase" },
   cardNote: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50", lineHeight: 19 },
   successBanner: {
     flexDirection: "row",
@@ -372,5 +372,5 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#fca5a5",
   },
-  logoutBtnText: { fontSize: 15, fontFamily: "Inter_600SemiBold", color: "#c0392b" },
+  logoutBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#c0392b", letterSpacing: 0.8, textTransform: "uppercase" },
 });

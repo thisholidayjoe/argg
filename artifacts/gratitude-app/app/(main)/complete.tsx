@@ -216,9 +216,11 @@ const styles = StyleSheet.create({
     borderColor: "#8B6914",
   },
   moodLabel: {
-    fontSize: 12,
-    fontFamily: "Inter_500Medium",
+    fontSize: 11,
+    fontFamily: "Inter_600SemiBold",
     color: "rgba(255,255,255,0.8)",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   moodLabelSelected: { color: "#f0c060" },
   moodConfirm: {
@@ -235,5 +237,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  doneBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#faf7f2" },
+  doneBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 1, textTransform: "uppercase" },
 });

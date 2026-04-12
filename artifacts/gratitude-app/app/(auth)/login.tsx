@@ -261,9 +261,11 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   primaryBtnText: {
-    fontSize: 16,
+    fontSize: 14,
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
   dividerRow: {
     flexDirection: "row",
@@ -294,9 +296,11 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   ssoBtnText: {
-    fontSize: 15,
-    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
+    letterSpacing: 0.8,
+    textTransform: "uppercase",
   },
   switchBtn: {
     alignItems: "center",

@@ -278,16 +278,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   nextBtnText: {
-    fontSize: 17,
+    fontSize: 14,
     fontFamily: "Inter_600SemiBold",
     color: "#ffffff",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
   skipBtn: {
     paddingVertical: 4,
   },
   skipText: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
     color: "rgba(255,255,255,0.4)",
+    letterSpacing: 1,
+    textTransform: "uppercase",
   },
 });
