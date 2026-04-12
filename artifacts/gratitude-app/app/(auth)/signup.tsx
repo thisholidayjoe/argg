@@ -27,7 +27,9 @@ export default function SignupScreen() {
   const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [consentEmail, setConsentEmail] = useState(false);
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState<"google" | "apple" | null>(null);
@@ -46,6 +48,10 @@ export default function SignupScreen() {
     }
     if (password.length < 8) {
       setFormError("Password must be at least 8 characters.");
+      return;
+    }
+    if (password !== confirmPassword) {
+      setFormError("Passwords do not match.");
       return;
     }
     if (!consentEmail) {
@@ -150,6 +156,14 @@ export default function SignupScreen() {
           <TextInput style={[styles.input, { flex: 1 }]} placeholder="Password (min. 8 chars) *" placeholderTextColor="#b0a080" value={password} onChangeText={(t) => { setPassword(t); setFormError(null); }} secureTextEntry={!showPassword} autoComplete="new-password" />
           <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
             <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#7a6a50" />
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.inputWrapper}>
+          <Feather name="lock" size={18} color="#7a6a50" style={styles.inputIcon} />
+          <TextInput style={[styles.input, { flex: 1 }]} placeholder="Confirm password *" placeholderTextColor="#b0a080" value={confirmPassword} onChangeText={(t) => { setConfirmPassword(t); setFormError(null); }} secureTextEntry={!showConfirmPassword} autoComplete="new-password" />
+          <TouchableOpacity onPress={() => setShowConfirmPassword(!showConfirmPassword)} style={styles.eyeBtn}>
+            <Feather name={showConfirmPassword ? "eye-off" : "eye"} size={18} color="#7a6a50" />
           </TouchableOpacity>
         </View>
 

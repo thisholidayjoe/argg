@@ -27,8 +27,10 @@ export default function ProfileScreen() {
   const [newUsername, setNewUsername] = useState(user?.username || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
   const [showCurrentPw, setShowCurrentPw] = useState(false);
   const [showNewPw, setShowNewPw] = useState(false);
+  const [showConfirmNewPw, setShowConfirmNewPw] = useState(false);
   const [savingUsername, setSavingUsername] = useState(false);
   const [savingPassword, setSavingPassword] = useState(false);
   const [newEmail, setNewEmail] = useState("");
@@ -74,6 +76,10 @@ export default function ProfileScreen() {
       showToast("New password must be at least 8 characters.", "error");
       return;
     }
+    if (newPassword !== confirmNewPassword) {
+      showToast("New passwords do not match.", "error");
+      return;
+    }
     setSavingPassword(true);
     const result = await updatePassword(currentPassword, newPassword);
     setSavingPassword(false);
@@ -81,6 +87,7 @@ export default function ProfileScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCurrentPassword("");
       setNewPassword("");
+      setConfirmNewPassword("");
       showToast("Password updated successfully.", "success");
     } else {
       showToast(result.error || "Failed to update password.", "error");
@@ -331,6 +338,20 @@ export default function ProfileScreen() {
             />
             <TouchableOpacity onPress={() => setShowNewPw(!showNewPw)} style={styles.eyeBtn}>
               <Feather name={showNewPw ? "eye-off" : "eye"} size={16} color="#7a6a50" />
+            </TouchableOpacity>
+          </View>
+          <View style={styles.inputWrapper}>
+            <Feather name="lock" size={16} color="#7a6a50" style={styles.inputIcon} />
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              value={confirmNewPassword}
+              onChangeText={setConfirmNewPassword}
+              placeholder="Confirm new password"
+              placeholderTextColor="#b0a080"
+              secureTextEntry={!showConfirmNewPw}
+            />
+            <TouchableOpacity onPress={() => setShowConfirmNewPw(!showConfirmNewPw)} style={styles.eyeBtn}>
+              <Feather name={showConfirmNewPw ? "eye-off" : "eye"} size={16} color="#7a6a50" />
             </TouchableOpacity>
           </View>
           <TouchableOpacity
