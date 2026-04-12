@@ -182,7 +182,7 @@ export default function ProfileScreen() {
                 {sendingEmailChange ? (
                   <ActivityIndicator color={skin.btnText} size="small" />
                 ) : (
-                  <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Send Confirmation Link</Text>
+                  <Text style={[styles.saveBtnText, { color: skin.btnText }]} numberOfLines={1}>Send Confirmation Link</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -208,7 +208,7 @@ export default function ProfileScreen() {
             disabled={savingUsername || newUsername.trim() === user.username}
             activeOpacity={0.85}
           >
-            {savingUsername ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Save Username</Text>}
+            {savingUsername ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]} numberOfLines={1}>Save Username</Text>}
           </TouchableOpacity>
         </View>
 
@@ -248,7 +248,7 @@ export default function ProfileScreen() {
             disabled={savingPassword}
             activeOpacity={0.85}
           >
-            {savingPassword ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Update Password</Text>}
+            {savingPassword ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]} numberOfLines={1}>Update Password</Text>}
           </TouchableOpacity>
         </View>
 
@@ -269,7 +269,7 @@ export default function ProfileScreen() {
 
         <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} activeOpacity={0.85}>
           <Feather name="log-out" size={18} color="#c0392b" />
-          <Text style={styles.logoutBtnText}>Log Out</Text>
+          <Text style={styles.logoutBtnText} numberOfLines={1}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
     </View>

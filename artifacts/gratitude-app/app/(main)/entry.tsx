@@ -117,7 +117,7 @@ export default function EntryScreen() {
               activeOpacity={0.8}
             >
               <Feather name="arrow-left" size={18} color="rgba(255,255,255,0.8)" />
-              <Text style={styles.backBtnText}>Back</Text>
+              <Text style={styles.backBtnText} numberOfLines={1}>Back</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -131,7 +131,7 @@ export default function EntryScreen() {
                 <ActivityIndicator color={skin.btnText} size="small" />
               ) : (
                 <>
-                  <Text style={[styles.logBtnText, { color: skin.btnText }]}>Log It</Text>
+                  <Text style={[styles.logBtnText, { color: skin.btnText }]} numberOfLines={1}>Log It</Text>
                   <Feather name="check" size={18} color={skin.btnText} />
                 </>
               )}

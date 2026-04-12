@@ -42,7 +42,7 @@ function MoodButton({ mood, selected, onPress, icon, label, accentColor }: { moo
         testID={`mood-btn-${mood}`}
       >
         <Feather name={icon as any} size={32} color={selected ? accentColor : "rgba(255,255,255,0.85)"} />
-        <Text style={[styles.moodLabel, selected && { color: accentColor }]}>{label}</Text>
+        <Text style={[styles.moodLabel, selected && { color: accentColor }]} numberOfLines={1}>{label}</Text>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -114,7 +114,7 @@ export default function CompleteScreen() {
           onPress={() => router.replace("/(main)/(tabs)/home")}
           testID="done-btn"
         >
-          <Text style={[styles.doneBtnText, { color: skin.btnText }]}>Done</Text>
+          <Text style={[styles.doneBtnText, { color: skin.btnText }]} numberOfLines={1}>Done</Text>
         </TouchableOpacity>
       </View>
     </ImageBackground>

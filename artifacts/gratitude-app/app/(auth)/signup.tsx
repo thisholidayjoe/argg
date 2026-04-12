@@ -147,7 +147,7 @@ export default function SignupScreen() {
         </View>
 
         <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: skin.btnBg }]} onPress={handleSignup} disabled={loading} activeOpacity={0.85}>
-          {loading ? <ActivityIndicator color={skin.btnText} /> : <Text style={[styles.primaryBtnText, { color: skin.btnText }]}>Create Account</Text>}
+          {loading ? <ActivityIndicator color={skin.btnText} /> : <Text style={[styles.primaryBtnText, { color: skin.btnText }]} numberOfLines={1}>Create Account</Text>}
         </TouchableOpacity>
 
         <View style={styles.dividerRow}>
@@ -158,10 +158,10 @@ export default function SignupScreen() {
 
         <View style={styles.ssoRow}>
           <TouchableOpacity style={styles.ssoBtn} onPress={() => handleSSO("google")} disabled={ssoLoading !== null} activeOpacity={0.8}>
-            {ssoLoading === "google" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="globe" size={20} color="#DB4437" /><Text style={styles.ssoBtnText}>Google</Text></>}
+            {ssoLoading === "google" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="globe" size={20} color="#DB4437" /><Text style={styles.ssoBtnText} numberOfLines={1}>Google</Text></>}
           </TouchableOpacity>
           <TouchableOpacity style={styles.ssoBtn} onPress={() => handleSSO("apple")} disabled={ssoLoading !== null} activeOpacity={0.8}>
-            {ssoLoading === "apple" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="smartphone" size={20} color="#1a1006" /><Text style={styles.ssoBtnText}>Apple</Text></>}
+            {ssoLoading === "apple" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="smartphone" size={20} color="#1a1006" /><Text style={styles.ssoBtnText} numberOfLines={1}>Apple</Text></>}
           </TouchableOpacity>
         </View>
 

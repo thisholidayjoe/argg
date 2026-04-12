@@ -167,7 +167,7 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
             onPress={handleNext}
             activeOpacity={0.8}
           >
-            <Text style={[styles.nextBtnText, { color: skin.btnText }]}>
+            <Text style={[styles.nextBtnText, { color: skin.btnText }]} numberOfLines={1}>
               {activeIndex < PANELS.length - 1 ? "Next" : "Get started"}
             </Text>
             {activeIndex < PANELS.length - 1 ? (
@@ -176,7 +176,7 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
           </TouchableOpacity>
 
           <TouchableOpacity onPress={onDone} style={styles.skipBtn}>
-            <Text style={styles.skipText}>Skip</Text>
+            <Text style={styles.skipText} numberOfLines={1}>Skip</Text>
           </TouchableOpacity>
         </View>
       </View>

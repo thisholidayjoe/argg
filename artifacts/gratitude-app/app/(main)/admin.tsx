@@ -71,7 +71,7 @@ export default function AdminScreen() {
         <Feather name="lock" size={40} color="#d4c8b0" />
         <Text style={styles.deniedText}>Admin access only</Text>
         <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Text style={styles.backBtnText}>Go back</Text>
+          <Text style={styles.backBtnText} numberOfLines={1}>Go back</Text>
         </TouchableOpacity>
       </View>
     );
@@ -219,7 +219,7 @@ export default function AdminScreen() {
               ) : (
                 <>
                   <Feather name="plus" size={18} color="#faf7f2" />
-                  <Text style={styles.addBtnText}>Add Quote</Text>
+                  <Text style={styles.addBtnText} numberOfLines={1}>Add Quote</Text>
                 </>
               )}
             </TouchableOpacity>
@@ -271,12 +271,12 @@ export default function AdminScreen() {
           {uploading ? (
             <>
               <ActivityIndicator color="#faf7f2" size="small" />
-              <Text style={styles.addBtnText}>Uploading...</Text>
+              <Text style={styles.addBtnText} numberOfLines={1}>Uploading...</Text>
             </>
           ) : (
             <>
               <Feather name="upload" size={18} color="#faf7f2" />
-              <Text style={styles.addBtnText}>Upload Photo</Text>
+              <Text style={styles.addBtnText} numberOfLines={1}>Upload Photo</Text>
             </>
           )}
         </TouchableOpacity>

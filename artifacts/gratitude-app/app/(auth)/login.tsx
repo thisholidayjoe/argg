@@ -132,7 +132,7 @@ export default function LoginScreen() {
             {loading ? (
               <ActivityIndicator color={skin.btnText} />
             ) : (
-              <Text style={[styles.primaryBtnText, { color: skin.btnText }]}>Log In</Text>
+              <Text style={[styles.primaryBtnText, { color: skin.btnText }]} numberOfLines={1}>Log In</Text>
             )}
           </TouchableOpacity>
 
@@ -153,7 +153,7 @@ export default function LoginScreen() {
             ) : (
               <>
                 <MaterialCommunityIcons name="google" size={20} color="#DB4437" />
-                <Text style={styles.ssoBtnText}>Continue with Google</Text>
+                <Text style={styles.ssoBtnText} numberOfLines={1}>Continue with Google</Text>
               </>
             )}
           </TouchableOpacity>
@@ -169,7 +169,7 @@ export default function LoginScreen() {
             ) : (
               <>
                 <MaterialCommunityIcons name="apple" size={22} color="#ffffff" />
-                <Text style={styles.ssoBtnText}>Continue with Apple</Text>
+                <Text style={styles.ssoBtnText} numberOfLines={1}>Continue with Apple</Text>
               </>
             )}
           </TouchableOpacity>

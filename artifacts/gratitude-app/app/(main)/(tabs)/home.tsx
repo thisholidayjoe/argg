@@ -158,13 +158,13 @@ export default function HomeScreen() {
                 style={[styles.logMoreBtn, glassNestedStyle]}
                 onPress={() => setShowMore(true)}
               >
-                <Text style={[styles.logMoreBtnText, { color: skin.accent }]}>Log more</Text>
+                <Text style={[styles.logMoreBtnText, { color: skin.accent }]} numberOfLines={1}>Log more</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 style={[styles.viewLogBtn, glassNestedStyle]}
                 onPress={() => router.navigate("/(main)/(tabs)/log")}
               >
-                <Text style={styles.viewLogBtnText}>View log</Text>
+                <Text style={styles.viewLogBtnText} numberOfLines={1}>View log</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -277,6 +277,7 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
     marginTop: 8,
+    alignSelf: "stretch",
   },
   logMoreBtn: {
     flex: 1,
