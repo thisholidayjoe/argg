@@ -117,7 +117,14 @@ export default function LoginScreen() {
     const result = await login(email.trim(), password);
     setLoading(false);
     if (!result.success) {
-      setLoginError(result.error || "Invalid email or password.");
+      if (result.pendingVerification && result.unverifiedEmail) {
+        router.push({
+          pathname: "/verify-email-pending",
+          params: { userId: result.unverifiedUserId, email: result.unverifiedEmail },
+        });
+      } else {
+        setLoginError(result.error || "Invalid email or password.");
+      }
     } else {
       router.replace("/(main)/(tabs)/home");
     }

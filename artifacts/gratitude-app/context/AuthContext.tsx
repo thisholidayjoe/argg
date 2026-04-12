@@ -10,13 +10,14 @@ export type User = {
   createdAt: string;
   consentEmail: boolean;
   consentSms: boolean;
+  emailVerified: boolean;
 };
 
 type AuthContextType = {
   user: User | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  signup: (data: SignupData) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; error?: string; pendingVerification?: boolean; unverifiedEmail?: string; unverifiedUserId?: string }>;
+  signup: (data: SignupData) => Promise<{ success: boolean; error?: string; userId?: string }>;
   logout: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
@@ -24,6 +25,8 @@ type AuthContextType = {
   loginWithSSO: (provider: "google" | "apple", email: string, displayName?: string) => Promise<{ success: boolean; error?: string }>;
   requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
+  sendVerificationEmail: (userId: string, email: string) => Promise<{ success: boolean; error?: string }>;
+  markEmailVerified: (userId: string) => Promise<{ success: boolean; error?: string }>;
 };
 
 export type SignupData = {
@@ -32,6 +35,7 @@ export type SignupData = {
   password: string;
   consentEmail: boolean;
   consentSms: boolean;
+  _skipVerification?: boolean;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -78,6 +82,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         u.password === password
     );
     if (!found) return { success: false, error: "Invalid email, username, or password" };
+    if (found.emailVerified === false) {
+      return { success: false, pendingVerification: true, unverifiedEmail: found.email, unverifiedUserId: found.id, error: "Please verify your email address before logging in." };
+    }
     const { password: _p, ...safeUser } = found;
     await persistUser(safeUser);
     return { success: true };
@@ -91,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (users.find((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
       return { success: false, error: "This username is already taken" };
     }
+    const verified = data._skipVerification === true;
     const newUser: User & { password: string } = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       email: data.email,
@@ -100,11 +108,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       createdAt: new Date().toISOString(),
       consentEmail: data.consentEmail,
       consentSms: data.consentSms,
+      emailVerified: verified,
     };
     await saveUsers([...users, newUser]);
-    const { password: _p, ...safeUser } = newUser;
-    await persistUser(safeUser);
-    return { success: true };
+    if (verified) {
+      const { password: _p, ...safeUser } = newUser;
+      await persistUser(safeUser);
+    }
+    return { success: true, userId: newUser.id };
   }, [persistUser]);
 
   const logout = useCallback(async () => {
@@ -175,8 +186,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       password: ssoPassword,
       consentEmail: true,
       consentSms: false,
+      _skipVerification: true,
     });
   }, [signup, persistUser]);
+
+  const sendVerificationEmail = useCallback(async (userId: string, email: string) => {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    if (!domain) return { success: false, error: "App domain not configured" };
+    try {
+      const res = await fetch(`https://${domain}/api/verify-email/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, email, appDomain: domain }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { success: false, error: data.error || "Failed to send verification email" };
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
+    }
+  }, []);
+
+  const markEmailVerified = useCallback(async (userId: string) => {
+    const users = await getUsers();
+    const found = users.find((u) => u.id === userId);
+    if (!found) return { success: false, error: "Account not found" };
+    const updated = users.map((u) => u.id === userId ? { ...u, emailVerified: true } : u);
+    await saveUsers(updated);
+    const { password: _p, ...safeUser } = { ...found, emailVerified: true };
+    await persistUser(safeUser);
+    return { success: true };
+  }, [persistUser]);
 
   const requestEmailChange = useCallback(async (newEmail: string) => {
     if (!user) return { success: false, error: "Not logged in" };
@@ -214,7 +254,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, persistUser]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange, sendVerificationEmail, markEmailVerified }}>
       {children}
     </AuthContext.Provider>
   );

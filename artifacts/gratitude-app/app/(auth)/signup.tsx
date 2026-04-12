@@ -21,7 +21,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
-  const { signup, loginWithSSO } = useAuth();
+  const { signup, loginWithSSO, sendVerificationEmail } = useAuth();
   const { skin } = useTheme();
   const signInWithGoogle = useGoogleAuth();
   const signInWithApple = useAppleAuth();
@@ -59,12 +59,17 @@ export default function SignupScreen() {
     setLoading(true);
     const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail, consentSms };
     const result = await signup(data);
-    setLoading(false);
     if (!result.success) {
+      setLoading(false);
       Alert.alert("Signup failed", result.error || "Something went wrong.");
-    } else {
-      router.replace("/(main)/(tabs)/home");
+      return;
     }
+    await sendVerificationEmail(result.userId!, email.trim());
+    setLoading(false);
+    router.replace({
+      pathname: "/verify-email-pending",
+      params: { userId: result.userId!, email: email.trim() },
+    });
   };
 
   const handleGoogleSSO = async () => {
