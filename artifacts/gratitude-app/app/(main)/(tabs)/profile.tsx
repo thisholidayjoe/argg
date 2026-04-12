@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import React, { useState } from "react";
@@ -18,6 +19,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { user, logout, updateUsername, updatePassword, requestEmailChange } = useAuth();
+  const { skin } = useTheme();
   const [newUsername, setNewUsername] = useState(user?.username || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -172,15 +174,15 @@ export default function ProfileScreen() {
                 />
               </View>
               <TouchableOpacity
-                style={[styles.saveBtn, (sendingEmailChange || !newEmail.trim()) && styles.saveBtnDisabled]}
+                style={[styles.saveBtn, { backgroundColor: skin.btnBg }, (sendingEmailChange || !newEmail.trim()) && styles.saveBtnDisabled]}
                 onPress={handleEmailChangeRequest}
                 disabled={sendingEmailChange || !newEmail.trim()}
                 activeOpacity={0.85}
               >
                 {sendingEmailChange ? (
-                  <ActivityIndicator color="#faf7f2" size="small" />
+                  <ActivityIndicator color={skin.btnText} size="small" />
                 ) : (
-                  <Text style={styles.saveBtnText}>Send Confirmation Link</Text>
+                  <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Send Confirmation Link</Text>
                 )}
               </TouchableOpacity>
             </>
@@ -201,12 +203,12 @@ export default function ProfileScreen() {
             />
           </View>
           <TouchableOpacity
-            style={[styles.saveBtn, (savingUsername || newUsername.trim() === user.username) && styles.saveBtnDisabled]}
+            style={[styles.saveBtn, { backgroundColor: skin.btnBg }, (savingUsername || newUsername.trim() === user.username) && styles.saveBtnDisabled]}
             onPress={handleUpdateUsername}
             disabled={savingUsername || newUsername.trim() === user.username}
             activeOpacity={0.85}
           >
-            {savingUsername ? <ActivityIndicator color="#faf7f2" size="small" /> : <Text style={styles.saveBtnText}>Save Username</Text>}
+            {savingUsername ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Save Username</Text>}
           </TouchableOpacity>
         </View>
 
@@ -241,12 +243,12 @@ export default function ProfileScreen() {
             </TouchableOpacity>
           </View>
           <TouchableOpacity
-            style={[styles.saveBtn, savingPassword && styles.saveBtnDisabled]}
+            style={[styles.saveBtn, { backgroundColor: skin.btnBg }, savingPassword && styles.saveBtnDisabled]}
             onPress={handleUpdatePassword}
             disabled={savingPassword}
             activeOpacity={0.85}
           >
-            {savingPassword ? <ActivityIndicator color="#faf7f2" size="small" /> : <Text style={styles.saveBtnText}>Update Password</Text>}
+            {savingPassword ? <ActivityIndicator color={skin.btnText} size="small" /> : <Text style={[styles.saveBtnText, { color: skin.btnText }]}>Update Password</Text>}
           </TouchableOpacity>
         </View>
 

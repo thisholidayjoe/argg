@@ -11,6 +11,8 @@ export interface GlassSkin {
   border: string;
   accent: string;
   accentSubtle: string;
+  btnBg: string;
+  btnText: string;
 }
 
 export const SKINS: GlassSkin[] = [
@@ -22,6 +24,8 @@ export const SKINS: GlassSkin[] = [
     border: "rgba(255,255,255,0.22)",
     accent: "#ffffff",
     accentSubtle: "rgba(255,255,255,0.12)",
+    btnBg: "#ffffff",
+    btnText: "#111111",
   },
   {
     name: "mint",
@@ -31,6 +35,8 @@ export const SKINS: GlassSkin[] = [
     border: "rgba(72,209,170,0.48)",
     accent: "#48D1AA",
     accentSubtle: "rgba(72,209,170,0.18)",
+    btnBg: "#48D1AA",
+    btnText: "#0a2e22",
   },
   {
     name: "pink",
@@ -40,6 +46,8 @@ export const SKINS: GlassSkin[] = [
     border: "rgba(255,20,147,0.5)",
     accent: "#FF1493",
     accentSubtle: "rgba(255,20,147,0.18)",
+    btnBg: "#FF1493",
+    btnText: "#ffffff",
   },
   {
     name: "blue",
@@ -49,6 +57,8 @@ export const SKINS: GlassSkin[] = [
     border: "rgba(30,144,255,0.5)",
     accent: "#1E90FF",
     accentSubtle: "rgba(30,144,255,0.18)",
+    btnBg: "#1E90FF",
+    btnText: "#ffffff",
   },
 ];
 
@@ -58,14 +68,14 @@ interface ThemeContextValue {
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
-  skin: SKINS[0],
+  skin: SKINS[1],
   setSkin: async () => {},
 });
 
 const STORAGE_KEY = "argg_skin";
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [skinName, setSkinName] = useState<SkinName>("black");
+  const [skinName, setSkinName] = useState<SkinName>("mint");
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY).then((saved) => {
@@ -80,7 +90,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
     await AsyncStorage.setItem(STORAGE_KEY, name);
   };
 
-  const skin = SKINS.find((s) => s.name === skinName) ?? SKINS[0];
+  const skin = SKINS.find((s) => s.name === skinName) ?? SKINS[1];
 
   return (
     <ThemeContext.Provider value={{ skin, setSkin }}>

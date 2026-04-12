@@ -1,5 +1,6 @@
 import { useApp, GratitudeCategory } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -49,6 +50,7 @@ export default function EntryScreen() {
   const { category } = useLocalSearchParams<{ category: GratitudeCategory }>();
   const { user } = useAuth();
   const { addEntry, currentDailyBg } = useApp();
+  const { skin } = useTheme();
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const bgImage = BACKGROUNDS[currentDailyBg];
@@ -119,18 +121,18 @@ export default function EntryScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.logBtn, (!text.trim() || loading) && styles.logBtnDisabled]}
+              style={[styles.logBtn, { backgroundColor: skin.btnBg }, (!text.trim() || loading) && styles.logBtnDisabled]}
               onPress={handleLogIt}
               disabled={!text.trim() || loading}
               activeOpacity={0.85}
               testID="log-it-btn"
             >
               {loading ? (
-                <ActivityIndicator color="#faf7f2" size="small" />
+                <ActivityIndicator color={skin.btnText} size="small" />
               ) : (
                 <>
-                  <Text style={styles.logBtnText}>Log It</Text>
-                  <Feather name="check" size={18} color="#faf7f2" />
+                  <Text style={[styles.logBtnText, { color: skin.btnText }]}>Log It</Text>
+                  <Feather name="check" size={18} color={skin.btnText} />
                 </>
               )}
             </TouchableOpacity>

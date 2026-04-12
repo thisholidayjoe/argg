@@ -1,4 +1,5 @@
 import { useApp, MoodType } from "@/context/AppContext";
+import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -21,7 +22,7 @@ const BACKGROUNDS = [
   require("@/assets/images/daily_bg_3.png"),
 ];
 
-function MoodButton({ mood, selected, onPress, icon, label }: { mood: MoodType; selected: boolean; onPress: () => void; icon: string; label: string }) {
+function MoodButton({ mood, selected, onPress, icon, label, accentColor }: { mood: MoodType; selected: boolean; onPress: () => void; icon: string; label: string; accentColor: string }) {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => Animated.spring(scale, { toValue: 0.9, useNativeDriver: true }).start();
@@ -34,11 +35,14 @@ function MoodButton({ mood, selected, onPress, icon, label }: { mood: MoodType; 
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
         activeOpacity={1}
-        style={[styles.moodBtn, selected && styles.moodBtnSelected]}
+        style={[
+          styles.moodBtn,
+          selected && { backgroundColor: `${accentColor}30`, borderColor: accentColor },
+        ]}
         testID={`mood-btn-${mood}`}
       >
-        <Feather name={icon as any} size={32} color={selected ? "#8B6914" : "rgba(255,255,255,0.85)"} />
-        <Text style={[styles.moodLabel, selected && styles.moodLabelSelected]}>{label}</Text>
+        <Feather name={icon as any} size={32} color={selected ? accentColor : "rgba(255,255,255,0.85)"} />
+        <Text style={[styles.moodLabel, selected && { color: accentColor }]}>{label}</Text>
       </TouchableOpacity>
     </Animated.View>
   );
@@ -48,6 +52,7 @@ export default function CompleteScreen() {
   const insets = useSafeAreaInsets();
   const { entryId } = useLocalSearchParams<{ entryId: string }>();
   const { updateEntryMood, getDailyQuote, currentDailyBg } = useApp();
+  const { skin } = useTheme();
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
   const quote = getDailyQuote();
   const bgImage = BACKGROUNDS[currentDailyBg];
@@ -94,9 +99,9 @@ export default function CompleteScreen() {
           <Text style={styles.moodPrompt}>One more thing. How are you feeling today?</Text>
 
           <View style={styles.moodRow}>
-            <MoodButton mood="happy" selected={selectedMood === "happy"} onPress={() => handleMood("happy")} icon="smile" label="Good" />
-            <MoodButton mood="neutral" selected={selectedMood === "neutral"} onPress={() => handleMood("neutral")} icon="meh" label="Okay" />
-            <MoodButton mood="sad" selected={selectedMood === "sad"} onPress={() => handleMood("sad")} icon="frown" label="Hard" />
+            <MoodButton mood="happy" selected={selectedMood === "happy"} onPress={() => handleMood("happy")} icon="smile" label="Good" accentColor={skin.accent} />
+            <MoodButton mood="neutral" selected={selectedMood === "neutral"} onPress={() => handleMood("neutral")} icon="meh" label="Okay" accentColor={skin.accent} />
+            <MoodButton mood="sad" selected={selectedMood === "sad"} onPress={() => handleMood("sad")} icon="frown" label="Hard" accentColor={skin.accent} />
           </View>
 
           {selectedMood && (
@@ -105,11 +110,11 @@ export default function CompleteScreen() {
         </View>
 
         <TouchableOpacity
-          style={styles.doneBtn}
+          style={[styles.doneBtn, { backgroundColor: skin.btnBg }]}
           onPress={() => router.replace("/(main)/(tabs)/home")}
           testID="done-btn"
         >
-          <Text style={styles.doneBtnText}>Done</Text>
+          <Text style={[styles.doneBtnText, { color: skin.btnText }]}>Done</Text>
         </TouchableOpacity>
       </View>
     </ImageBackground>

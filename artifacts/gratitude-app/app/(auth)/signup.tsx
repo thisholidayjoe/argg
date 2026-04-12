@@ -1,4 +1,5 @@
 import { useAuth, SignupData } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -19,6 +20,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
   const { signup, loginWithSSO } = useAuth();
+  const { skin } = useTheme();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
@@ -75,8 +77,8 @@ export default function SignupScreen() {
 
   const Checkbox = ({ value, onToggle, label }: { value: boolean; onToggle: () => void; label: string }) => (
     <TouchableOpacity onPress={onToggle} style={styles.checkRow} activeOpacity={0.7}>
-      <View style={[styles.checkbox, value && styles.checkboxChecked]}>
-        {value && <Feather name="check" size={13} color="#faf7f2" />}
+      <View style={[styles.checkbox, { borderColor: skin.btnBg }, value && { backgroundColor: skin.btnBg }]}>
+        {value && <Feather name="check" size={13} color={skin.btnText} />}
       </View>
       <Text style={styles.checkLabel}>{label}</Text>
     </TouchableOpacity>
@@ -144,8 +146,8 @@ export default function SignupScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.primaryBtn} onPress={handleSignup} disabled={loading} activeOpacity={0.85}>
-          {loading ? <ActivityIndicator color="#faf7f2" /> : <Text style={styles.primaryBtnText}>Create Account</Text>}
+        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: skin.btnBg }]} onPress={handleSignup} disabled={loading} activeOpacity={0.85}>
+          {loading ? <ActivityIndicator color={skin.btnText} /> : <Text style={[styles.primaryBtnText, { color: skin.btnText }]}>Create Account</Text>}
         </TouchableOpacity>
 
         <View style={styles.dividerRow}>

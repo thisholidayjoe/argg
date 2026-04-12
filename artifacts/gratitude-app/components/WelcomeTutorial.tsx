@@ -1,3 +1,4 @@
+import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
 import React, { useRef, useState } from "react";
 import {
@@ -53,6 +54,7 @@ interface Props {
 
 export function WelcomeTutorial({ visible, onDone }: Props) {
   const insets = useSafeAreaInsets();
+  const { skin } = useTheme();
   const [activeIndex, setActiveIndex] = useState(0);
   const listRef = useRef<FlatList>(null);
 
@@ -161,15 +163,15 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
           </View>
 
           <TouchableOpacity
-            style={styles.nextBtn}
+            style={[styles.nextBtn, { backgroundColor: skin.btnBg }]}
             onPress={handleNext}
             activeOpacity={0.8}
           >
-            <Text style={styles.nextBtnText}>
+            <Text style={[styles.nextBtnText, { color: skin.btnText }]}>
               {activeIndex < PANELS.length - 1 ? "Next" : "Get started"}
             </Text>
             {activeIndex < PANELS.length - 1 ? (
-              <Feather name="arrow-right" size={18} color="#fff" />
+              <Feather name="arrow-right" size={18} color={skin.btnText} />
             ) : null}
           </TouchableOpacity>
 

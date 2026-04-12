@@ -1,4 +1,5 @@
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
@@ -27,6 +28,7 @@ const INPUT_BORDER = "rgba(255,255,255,0.18)";
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login, loginWithSSO } = useAuth();
+  const { skin } = useTheme();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -122,15 +124,15 @@ export default function LoginScreen() {
           </View>
 
           <TouchableOpacity
-            style={styles.primaryBtn}
+            style={[styles.primaryBtn, { backgroundColor: skin.btnBg }]}
             onPress={handleLogin}
             disabled={loading}
             activeOpacity={0.85}
           >
             {loading ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={skin.btnText} />
             ) : (
-              <Text style={styles.primaryBtnText}>Log In</Text>
+              <Text style={[styles.primaryBtnText, { color: skin.btnText }]}>Log In</Text>
             )}
           </TouchableOpacity>
 
