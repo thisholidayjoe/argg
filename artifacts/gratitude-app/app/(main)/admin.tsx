@@ -56,6 +56,7 @@ export default function AdminScreen() {
   const [adding, setAdding] = useState(false);
 
   const [photos, setPhotos] = useState<Photo[]>([]);
+  const [disabledBuiltins, setDisabledBuiltins] = useState<string[]>([]);
   const [loadingPhotos, setLoadingPhotos] = useState(false);
   const [uploading, setUploading] = useState(false);
 
@@ -79,12 +80,39 @@ export default function AdminScreen() {
     setLoadingPhotos(true);
     try {
       const res = await fetch(`${getApiBase()}/photos`);
-      if (res.ok) setPhotos(await res.json());
+      if (res.ok) {
+        const data = await res.json();
+        setPhotos(data.uploaded ?? []);
+        setDisabledBuiltins(data.disabledBuiltins ?? []);
+      }
     } catch {
     } finally {
       setLoadingPhotos(false);
     }
   }, []);
+
+  const handleDeleteBuiltin = (photo: typeof BUILTIN_PHOTOS[number]) => {
+    Alert.alert(
+      "Remove background?",
+      `"${photo.label}" will be removed from the daily rotation.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Remove",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              await fetch(`${getApiBase()}/photos/builtin/${photo.id}`, { method: "DELETE" });
+              setDisabledBuiltins((prev) => [...prev, photo.id]);
+              await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            } catch {
+              Alert.alert("Error", "Failed to remove background.");
+            }
+          },
+        },
+      ]
+    );
+  };
 
   useEffect(() => {
     if (user?.isAdmin) {
@@ -310,23 +338,44 @@ export default function AdminScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionTitle}>Built-in Backgrounds ({BUILTIN_PHOTOS.length})</Text>
-      <View style={[styles.photoGrid, { marginBottom: 20 }]}>
-        {BUILTIN_PHOTOS.map((photo) => (
-          <View key={photo.id} style={styles.photoItem}>
-            <Image
-              source={photo.source}
-              style={styles.photoThumb}
-              contentFit="cover"
-            />
-            <View style={styles.photoOverlay}>
-              <View style={[styles.photoBadge, styles.photoBadgeBuiltin]}>
-                <Text style={styles.photoBadgeText}>{photo.label}</Text>
+      {(() => {
+        const activeBuiltins = BUILTIN_PHOTOS.filter((p) => !disabledBuiltins.includes(p.id));
+        return (
+          <>
+            <Text style={styles.sectionTitle}>Built-in Backgrounds ({activeBuiltins.length})</Text>
+            {activeBuiltins.length === 0 ? (
+              <View style={[styles.empty, { marginBottom: 20 }]}>
+                <Feather name="image" size={28} color="#d4c8b0" />
+                <Text style={styles.emptyText}>All built-in backgrounds removed.</Text>
               </View>
-            </View>
-          </View>
-        ))}
-      </View>
+            ) : (
+              <View style={[styles.photoGrid, { marginBottom: 20 }]}>
+                {activeBuiltins.map((photo) => (
+                  <View key={photo.id} style={styles.photoItem}>
+                    <Image
+                      source={photo.source}
+                      style={styles.photoThumb}
+                      contentFit="cover"
+                    />
+                    <View style={styles.photoOverlay}>
+                      <View style={[styles.photoBadge, styles.photoBadgeBuiltin]}>
+                        <Text style={styles.photoBadgeText}>{photo.label}</Text>
+                      </View>
+                      <TouchableOpacity
+                        style={styles.photoDeleteBtn}
+                        onPress={() => handleDeleteBuiltin(photo)}
+                        hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                      >
+                        <Feather name="trash-2" size={14} color="#fff" />
+                      </TouchableOpacity>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </>
+        );
+      })()}
 
       <Text style={styles.sectionTitle}>Uploaded Photos ({photos.length})</Text>
 

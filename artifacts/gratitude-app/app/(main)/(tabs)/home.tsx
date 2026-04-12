@@ -83,8 +83,8 @@ export default function HomeScreen() {
   const { skin } = useTheme();
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const glassNestedStyle = { backgroundColor: skin.bgNested, borderColor: skin.borderNested };
-  const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
-  const [remotePhotoError, setRemotePhotoError] = useState(false);
+  const [bgOverride, setBgOverride] = useState<any>(null);
+  const [bgOverrideError, setBgOverrideError] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showMore, setShowMore] = useState(false);
 
@@ -108,18 +108,20 @@ export default function HomeScreen() {
     fetch(`${base}/photos/today`)
       .then((r) => r.json())
       .then((data) => {
-        if (data.photo?.id) {
-          setRemotePhotoError(false);
-          setRemotePhotoUrl(`${base}/photos/${data.photo.id}/serve`);
+        if (data.photo?.type === "uploaded") {
+          setBgOverrideError(false);
+          setBgOverride({ uri: `${base}/photos/${data.photo.id}/serve` });
+        } else if (data.photo?.type === "builtin") {
+          const idx = parseInt(data.photo.builtinId.replace("builtin_", "")) - 1;
+          setBgOverride(LOCAL_BACKGROUNDS[idx] ?? LOCAL_BACKGROUNDS[0]);
         }
       })
       .catch(() => {});
   }, []);
 
-  const localBg = LOCAL_BACKGROUNDS[currentDailyBg];
-  const bgSource = (remotePhotoUrl && !remotePhotoError)
-    ? { uri: remotePhotoUrl }
-    : localBg;
+  const bgSource = (bgOverride && !bgOverrideError)
+    ? bgOverride
+    : LOCAL_BACKGROUNDS[currentDailyBg];
 
   const handleCategorySelect = async (category: typeof CATEGORIES[number]["id"]) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -136,7 +138,7 @@ export default function HomeScreen() {
         source={bgSource}
         style={StyleSheet.absoluteFill}
         resizeMode="cover"
-        onError={() => setRemotePhotoError(true)}
+        onError={() => setBgOverrideError(true)}
       />
       <GradientOverlay />
 
