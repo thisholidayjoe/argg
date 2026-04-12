@@ -86,6 +86,7 @@ export default function HomeScreen() {
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
   const [showTutorial, setShowTutorial] = useState(false);
+  const [showMore, setShowMore] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -147,16 +148,24 @@ export default function HomeScreen() {
         scrollEnabled={false}
         style={{ flex: 1 }}
       >
-        {isAlreadyLogged ? (
+        {isAlreadyLogged && !showMore ? (
           <View style={[styles.alreadyLoggedContainer, glassStyle]}>
             <Text style={styles.alreadyLoggedTitle}>You've logged your gratitude today.</Text>
-            <Text style={styles.alreadyLoggedSub}>Come back tomorrow for a fresh moment.</Text>
-            <TouchableOpacity
-              style={styles.viewLogBtn}
-              onPress={() => router.navigate("/(main)/(tabs)/log")}
-            >
-              <Text style={styles.viewLogBtnText}>View your log</Text>
-            </TouchableOpacity>
+            <Text style={styles.alreadyLoggedSub}>Every moment of gratitude counts.</Text>
+            <View style={styles.loggedBtnRow}>
+              <TouchableOpacity
+                style={[styles.logMoreBtn, glassStyle]}
+                onPress={() => setShowMore(true)}
+              >
+                <Text style={[styles.logMoreBtnText, { color: skin.accent }]}>Log more</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={styles.viewLogBtn}
+                onPress={() => router.navigate("/(main)/(tabs)/log")}
+              >
+                <Text style={styles.viewLogBtnText}>View your log</Text>
+              </TouchableOpacity>
+            </View>
           </View>
         ) : (
           <View style={styles.promptContainer}>
@@ -263,14 +272,34 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.8)",
     textAlign: "center",
   },
-  viewLogBtn: {
+  loggedBtnRow: {
+    flexDirection: "row",
+    gap: 10,
     marginTop: 8,
+  },
+  logMoreBtn: {
+    flex: 1,
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logMoreBtnText: {
+    fontSize: 15,
+    fontFamily: "Inter_600SemiBold",
+  },
+  viewLogBtn: {
+    flex: 1,
     backgroundColor: "rgba(255,255,255,0.2)",
     borderRadius: 12,
     paddingVertical: 12,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.35)",
+    alignItems: "center",
+    justifyContent: "center",
   },
   viewLogBtnText: {
     fontSize: 15,
