@@ -25,6 +25,13 @@ import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
 type Tab = "quotes" | "photos" | "users";
 
+const BUILTIN_PHOTOS = [
+  { id: "builtin_1", source: require("@/assets/images/daily_bg_1.png"), label: "Built-in 1" },
+  { id: "builtin_2", source: require("@/assets/images/daily_bg_2.png"), label: "Built-in 2" },
+  { id: "builtin_3", source: require("@/assets/images/daily_bg_3.png"), label: "Built-in 3" },
+  { id: "builtin_4", source: require("@/assets/images/daily_bg_4.png"), label: "Built-in 4" },
+];
+
 type Photo = {
   id: string;
   objectPath: string;
@@ -303,9 +310,25 @@ export default function AdminScreen() {
         </TouchableOpacity>
       </View>
 
-      <Text style={styles.sectionTitle}>
-        Uploaded Photos ({photos.length})
-      </Text>
+      <Text style={styles.sectionTitle}>Built-in Backgrounds ({BUILTIN_PHOTOS.length})</Text>
+      <View style={[styles.photoGrid, { marginBottom: 20 }]}>
+        {BUILTIN_PHOTOS.map((photo) => (
+          <View key={photo.id} style={styles.photoItem}>
+            <Image
+              source={photo.source}
+              style={styles.photoThumb}
+              contentFit="cover"
+            />
+            <View style={styles.photoOverlay}>
+              <View style={[styles.photoBadge, styles.photoBadgeBuiltin]}>
+                <Text style={styles.photoBadgeText}>{photo.label}</Text>
+              </View>
+            </View>
+          </View>
+        ))}
+      </View>
+
+      <Text style={styles.sectionTitle}>Uploaded Photos ({photos.length})</Text>
 
       {loadingPhotos ? (
         <ActivityIndicator color="#8B6914" style={{ marginTop: 32 }} />
@@ -313,7 +336,7 @@ export default function AdminScreen() {
         <View style={styles.empty}>
           <Feather name="image" size={32} color="#d4c8b0" />
           <Text style={styles.emptyText}>No photos uploaded yet.</Text>
-          <Text style={styles.emptySubText}>The app will use the default built-in backgrounds until you add some.</Text>
+          <Text style={styles.emptySubText}>The app will use the built-in backgrounds until you add some.</Text>
         </View>
       ) : (
         <View style={styles.photoGrid}>
@@ -327,7 +350,7 @@ export default function AdminScreen() {
               />
               <View style={styles.photoOverlay}>
                 <View style={styles.photoBadge}>
-                  <Text style={styles.photoBadgeText}>Day {i + 1}</Text>
+                  <Text style={styles.photoBadgeText}>Upload {i + 1}</Text>
                 </View>
                 <TouchableOpacity
                   style={styles.photoDeleteBtn}
@@ -593,6 +616,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   photoBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#fff" },
+  photoBadgeBuiltin: { backgroundColor: "rgba(139,105,20,0.85)" },
   photoDeleteBtn: {
     alignSelf: "flex-end",
     backgroundColor: "rgba(192,57,43,0.85)",
