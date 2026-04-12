@@ -27,53 +27,62 @@ const BACKGROUNDS = [
   require("@/assets/images/daily_bg_3.png"),
 ];
 
-const CATEGORY_CONFIG: Record<GratitudeCategory, { label: string; editLabel: string; placeholder: string }> = {
+const CATEGORY_CONFIG: Record<GratitudeCategory, {
+  label: string;
+  editLabel: string;
+  gratitudePlaceholder: string;
+}> = {
   adventure: {
     label: "Congrats! Let's categorize that as the Adventure of life.",
     editLabel: "Edit your Adventure entry.",
-    placeholder: "Describe what you learned/tried and why you're grateful for it...",
+    gratitudePlaceholder: "Describe what you learned or tried...",
   },
   romance: {
     label: "Congrats! Let's categorize that as the Romance of life.",
     editLabel: "Edit your Romance entry.",
-    placeholder: "Describe the simple pleasure and why you're grateful for it...",
+    gratitudePlaceholder: "Describe the simple pleasure you found...",
   },
   grit: {
     label: "Congrats! Let's categorize that as the Grit of life.",
     editLabel: "Edit your Grit entry.",
-    placeholder: "Describe what was hard and why you're grateful for it...",
+    gratitudePlaceholder: "Describe what you pushed through...",
   },
   grace: {
     label: "Congrats! Let's categorize that as the Grace of life.",
     editLabel: "Edit your Grace entry.",
-    placeholder: "Describe the forgiveness you gave/received and why you're grateful for it...",
+    gratitudePlaceholder: "Describe the forgiveness you gave or received...",
   },
 };
 
+const REASON_PLACEHOLDER = "Why are you grateful for this?";
+
 export default function EntryScreen() {
   const insets = useSafeAreaInsets();
-  const { category, entryId, initialText } = useLocalSearchParams<{
+  const { category, entryId, initialText, initialReason } = useLocalSearchParams<{
     category: GratitudeCategory;
     entryId?: string;
     initialText?: string;
+    initialReason?: string;
   }>();
   const { user } = useAuth();
-  const { addEntry, updateEntryText, currentDailyBg } = useApp();
+  const { addEntry, updateEntry, currentDailyBg } = useApp();
   const { skin } = useTheme();
   const isEditMode = !!entryId;
   const [text, setText] = useState(initialText ?? "");
+  const [reason, setReason] = useState(initialReason ?? "");
   const [loading, setLoading] = useState(false);
   const bgImage = BACKGROUNDS[currentDailyBg];
 
   const config = category ? CATEGORY_CONFIG[category] : CATEGORY_CONFIG.adventure;
+  const canSave = text.trim().length > 0 && reason.trim().length > 0;
 
   const handleSave = async () => {
-    if (!text.trim()) return;
+    if (!canSave) return;
     setLoading(true);
     await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
 
     if (isEditMode) {
-      await updateEntryText(entryId!, text.trim());
+      await updateEntry(entryId!, { text: text.trim(), reason: reason.trim() });
       setLoading(false);
       router.replace("/(main)/(tabs)/log");
     } else {
@@ -83,6 +92,7 @@ export default function EntryScreen() {
         date: getTodayString(),
         category: category || "adventure",
         text: text.trim(),
+        reason: reason.trim(),
         mood: null,
       });
       setLoading(false);
@@ -120,18 +130,36 @@ export default function EntryScreen() {
             {isEditMode ? config.editLabel : config.label}
           </Text>
 
-          <TextInput
-            style={styles.textArea}
-            value={text}
-            onChangeText={setText}
-            placeholder={config.placeholder}
-            placeholderTextColor="rgba(255,255,255,0.45)"
-            multiline
-            numberOfLines={6}
-            textAlignVertical="top"
-            autoFocus
-            testID="gratitude-input"
-          />
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Gratitude</Text>
+            <TextInput
+              style={styles.textArea}
+              value={text}
+              onChangeText={setText}
+              placeholder={config.gratitudePlaceholder}
+              placeholderTextColor="rgba(255,255,255,0.45)"
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              autoFocus
+              testID="gratitude-input"
+            />
+          </View>
+
+          <View style={styles.fieldGroup}>
+            <Text style={styles.fieldLabel}>Reason</Text>
+            <TextInput
+              style={styles.textArea}
+              value={reason}
+              onChangeText={setReason}
+              placeholder={REASON_PLACEHOLDER}
+              placeholderTextColor="rgba(255,255,255,0.45)"
+              multiline
+              numberOfLines={4}
+              textAlignVertical="top"
+              testID="reason-input"
+            />
+          </View>
 
           <View style={styles.buttonRow}>
             <TouchableOpacity
@@ -144,9 +172,9 @@ export default function EntryScreen() {
             </TouchableOpacity>
 
             <TouchableOpacity
-              style={[styles.logBtn, { backgroundColor: skin.btnBg }, (!text.trim() || loading) && styles.logBtnDisabled]}
+              style={[styles.logBtn, { backgroundColor: skin.btnBg }, (!canSave || loading) && styles.logBtnDisabled]}
               onPress={handleSave}
-              disabled={!text.trim() || loading}
+              disabled={!canSave || loading}
               activeOpacity={0.85}
               testID="log-it-btn"
             >
@@ -196,7 +224,7 @@ const styles = StyleSheet.create({
     padding: 22,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
-    gap: 16,
+    gap: 14,
   },
   cardLabel: {
     fontSize: 17,
@@ -207,23 +235,32 @@ const styles = StyleSheet.create({
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,
   },
+  fieldGroup: { gap: 6 },
+  fieldLabel: {
+    fontSize: 12,
+    fontFamily: "Inter_600SemiBold",
+    color: "rgba(255,255,255,0.7)",
+    letterSpacing: 1,
+    textTransform: "uppercase",
+  },
   textArea: {
     backgroundColor: "rgba(255,255,255,0.12)",
     borderRadius: 14,
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.25)",
-    padding: 16,
+    padding: 14,
     fontSize: 15,
     fontFamily: "Inter_400Regular",
     color: "#ffffff",
-    minHeight: 140,
-    maxHeight: 220,
+    minHeight: 100,
+    maxHeight: 160,
   },
   buttonRow: {
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
     gap: 12,
+    marginTop: 2,
   },
   backBtn: {
     flexDirection: "row",

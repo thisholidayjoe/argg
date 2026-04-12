@@ -138,7 +138,18 @@ function EntryCardContent({ entry }: { entry: GratitudeEntry }) {
           <Text style={styles.entryDate}>{formatted}</Text>
         </View>
       </View>
-      <Text style={styles.entryText}>{entry.text}</Text>
+      <View style={styles.entryFields}>
+        <View style={styles.entryField}>
+          <Text style={styles.entryFieldLabel}>Gratitude</Text>
+          <Text style={styles.entryText}>{entry.text}</Text>
+        </View>
+        {!!entry.reason && (
+          <View style={styles.entryField}>
+            <Text style={styles.entryFieldLabel}>Reason</Text>
+            <Text style={styles.entryText}>{entry.reason}</Text>
+          </View>
+        )}
+      </View>
     </View>
   );
 }
@@ -275,6 +286,7 @@ export default function LogScreen() {
         category: entry.category,
         entryId: entry.id,
         initialText: entry.text,
+        initialReason: entry.reason ?? "",
       },
     });
   }, []);
@@ -415,6 +427,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#f4efe6", alignItems: "center", justifyContent: "center",
   },
   entryDate: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50" },
+  entryFields: { gap: 10 },
+  entryField: { gap: 2 },
+  entryFieldLabel: { fontSize: 10, fontFamily: "Inter_600SemiBold", color: "#b0a080", letterSpacing: 0.8, textTransform: "uppercase" },
   entryText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#3a2e1a", lineHeight: 20 },
   emptyState: { alignItems: "center", gap: 10, paddingVertical: 48 },
   emptyText: { fontSize: 17, fontFamily: "Inter_600SemiBold", color: "#3a2e1a" },
