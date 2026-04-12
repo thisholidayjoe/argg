@@ -1,5 +1,7 @@
 import { useAuth } from "@/context/AuthContext";
+import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -13,8 +15,14 @@ import {
   Alert,
   ActivityIndicator,
   Image,
+  ImageBackground,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+
+const GLASS_BG = "rgba(0,0,0,0.48)";
+const GLASS_BORDER = "rgba(255,255,255,0.18)";
+const INPUT_BG = "rgba(255,255,255,0.10)";
+const INPUT_BORDER = "rgba(255,255,255,0.18)";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
@@ -52,73 +60,86 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={[
-        styles.content,
-        { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 20), paddingBottom: insets.bottom + 40 },
-      ]}
-      keyboardShouldPersistTaps="handled"
+    <ImageBackground
+      source={require("@/assets/images/daily_bg_1.png")}
+      style={styles.bg}
+      resizeMode="cover"
     >
-      <View style={styles.header}>
-        <Image
-          source={require("@/assets/images/icon.png")}
-          style={styles.logo}
-          resizeMode="contain"
-        />
-        <Text style={styles.appName}>ARGG</Text>
-        <Text style={styles.tagline}>A Reason to be Grateful, Going</Text>
-      </View>
+      <GradientOverlay />
 
-      <View style={styles.form}>
-        <Text style={styles.title}>Welcome back</Text>
-        <Text style={styles.subtitle}>Log in to your gratitude practice</Text>
-
-        <View style={styles.inputWrapper}>
-          <Feather name="mail" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput
-            style={styles.input}
-            placeholder="Email address"
-            placeholderTextColor="#b0a080"
-            value={email}
-            onChangeText={setEmail}
-            autoCapitalize="none"
-            keyboardType="email-address"
-            autoComplete="email"
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + (Platform.OS === "web" ? 48 : 28),
+            paddingBottom: insets.bottom + 40,
+          },
+        ]}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.logoContainer}>
+          <Image
+            source={require("@/assets/images/argg-logo-white.png")}
+            style={styles.logo}
+            resizeMode="contain"
           />
         </View>
 
-        <View style={styles.inputWrapper}>
-          <Feather name="lock" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput
-            style={[styles.input, { flex: 1 }]}
-            placeholder="Password"
-            placeholderTextColor="#b0a080"
-            value={password}
-            onChangeText={setPassword}
-            secureTextEntry={!showPassword}
-            autoComplete="password"
-          />
-          <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
-            <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#7a6a50" />
+        <View style={styles.card}>
+          <Text style={styles.title}>Welcome back</Text>
+          <Text style={styles.subtitle}>Log in to your gratitude practice</Text>
+
+          <View style={styles.inputWrapper}>
+            <Feather name="mail" size={18} color="rgba(255,255,255,0.55)" style={styles.inputIcon} />
+            <TextInput
+              style={styles.input}
+              placeholder="Email address"
+              placeholderTextColor="rgba(255,255,255,0.35)"
+              value={email}
+              onChangeText={setEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+              autoComplete="email"
+            />
+          </View>
+
+          <View style={styles.inputWrapper}>
+            <Feather name="lock" size={18} color="rgba(255,255,255,0.55)" style={styles.inputIcon} />
+            <TextInput
+              style={[styles.input, { flex: 1 }]}
+              placeholder="Password"
+              placeholderTextColor="rgba(255,255,255,0.35)"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              autoComplete="password"
+            />
+            <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
+              <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.55)" />
+            </TouchableOpacity>
+          </View>
+
+          <TouchableOpacity
+            style={styles.primaryBtn}
+            onPress={handleLogin}
+            disabled={loading}
+            activeOpacity={0.85}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <Text style={styles.primaryBtnText}>Log In</Text>
+            )}
           </TouchableOpacity>
-        </View>
 
-        <TouchableOpacity style={styles.primaryBtn} onPress={handleLogin} disabled={loading} activeOpacity={0.85}>
-          {loading ? (
-            <ActivityIndicator color="#faf7f2" />
-          ) : (
-            <Text style={styles.primaryBtnText}>Log In</Text>
-          )}
-        </TouchableOpacity>
+          <View style={styles.dividerRow}>
+            <View style={styles.dividerLine} />
+            <Text style={styles.dividerText}>or</Text>
+            <View style={styles.dividerLine} />
+          </View>
 
-        <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or continue with</Text>
-          <View style={styles.dividerLine} />
-        </View>
-
-        <View style={styles.ssoRow}>
           <TouchableOpacity
             style={styles.ssoBtn}
             onPress={() => handleSSO("google")}
@@ -126,14 +147,15 @@ export default function LoginScreen() {
             activeOpacity={0.8}
           >
             {ssoLoading === "google" ? (
-              <ActivityIndicator color="#8B6914" size="small" />
+              <ActivityIndicator color="#fff" size="small" />
             ) : (
               <>
-                <Feather name="globe" size={20} color="#DB4437" />
-                <Text style={styles.ssoBtnText}>Google</Text>
+                <MaterialCommunityIcons name="google" size={20} color="#DB4437" />
+                <Text style={styles.ssoBtnText}>Continue with Google</Text>
               </>
             )}
           </TouchableOpacity>
+
           <TouchableOpacity
             style={styles.ssoBtn}
             onPress={() => handleSSO("apple")}
@@ -141,76 +163,150 @@ export default function LoginScreen() {
             activeOpacity={0.8}
           >
             {ssoLoading === "apple" ? (
-              <ActivityIndicator color="#8B6914" size="small" />
+              <ActivityIndicator color="#fff" size="small" />
             ) : (
               <>
-                <Feather name="smartphone" size={20} color="#1a1006" />
-                <Text style={styles.ssoBtnText}>Apple</Text>
+                <MaterialCommunityIcons name="apple" size={22} color="#ffffff" />
+                <Text style={styles.ssoBtnText}>Continue with Apple</Text>
               </>
             )}
           </TouchableOpacity>
-        </View>
 
-        <TouchableOpacity onPress={() => router.push("/(auth)/signup")} style={styles.switchBtn}>
-          <Text style={styles.switchText}>
-            Don't have an account? <Text style={styles.switchLink}>Sign up</Text>
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+          <TouchableOpacity
+            onPress={() => router.push("/(auth)/signup")}
+            style={styles.switchBtn}
+          >
+            <Text style={styles.switchText}>
+              Don't have an account?{" "}
+              <Text style={styles.switchLink}>Sign up</Text>
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#faf7f2" },
-  content: { paddingHorizontal: 28 },
-  header: { alignItems: "center", marginBottom: 36 },
-  logo: { width: 72, height: 72, borderRadius: 20, marginBottom: 12 },
-  appName: { fontSize: 32, fontFamily: "Inter_700Bold", color: "#8B6914", letterSpacing: 4 },
-  tagline: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50", marginTop: 4, letterSpacing: 0.5 },
-  form: { gap: 14 },
-  title: { fontSize: 26, fontFamily: "Inter_700Bold", color: "#1a1006" },
-  subtitle: { fontSize: 15, fontFamily: "Inter_400Regular", color: "#7a6a50", marginBottom: 4 },
+  bg: {
+    flex: 1,
+  },
+  scroll: {
+    flex: 1,
+  },
+  content: {
+    paddingHorizontal: 24,
+    gap: 28,
+  },
+  logoContainer: {
+    alignItems: "center",
+    paddingTop: 16,
+  },
+  logo: {
+    width: 240,
+    height: 112,
+  },
+  card: {
+    backgroundColor: GLASS_BG,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: GLASS_BORDER,
+    padding: 24,
+    gap: 14,
+  },
+  title: {
+    fontSize: 24,
+    fontFamily: "Inter_700Bold",
+    color: "#ffffff",
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.65)",
+    marginBottom: 4,
+  },
   inputWrapper: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#f4efe6",
+    backgroundColor: INPUT_BG,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#d4c8b0",
+    borderColor: INPUT_BORDER,
     paddingHorizontal: 14,
     height: 52,
   },
-  inputIcon: { marginRight: 10 },
-  input: { flex: 1, fontSize: 16, fontFamily: "Inter_400Regular", color: "#1a1006" },
-  eyeBtn: { padding: 4 },
+  inputIcon: {
+    marginRight: 10,
+  },
+  input: {
+    flex: 1,
+    fontSize: 16,
+    fontFamily: "Inter_400Regular",
+    color: "#ffffff",
+  },
+  eyeBtn: {
+    padding: 4,
+  },
   primaryBtn: {
     backgroundColor: "#8B6914",
     borderRadius: 14,
     height: 52,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: 4,
+    marginTop: 2,
   },
-  primaryBtnText: { fontSize: 16, fontFamily: "Inter_600SemiBold", color: "#faf7f2" },
-  dividerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 4 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: "#d4c8b0" },
-  dividerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50" },
-  ssoRow: { flexDirection: "row", gap: 12 },
-  ssoBtn: {
+  primaryBtnText: {
+    fontSize: 16,
+    fontFamily: "Inter_600SemiBold",
+    color: "#ffffff",
+  },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginVertical: 2,
+  },
+  dividerLine: {
     flex: 1,
+    height: 1,
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+  dividerText: {
+    fontSize: 13,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.45)",
+  },
+  ssoBtn: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
-    backgroundColor: "#f4efe6",
+    gap: 10,
+    backgroundColor: INPUT_BG,
     borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#d4c8b0",
+    borderColor: INPUT_BORDER,
     height: 52,
+    width: "100%",
   },
-  ssoBtnText: { fontSize: 15, fontFamily: "Inter_500Medium", color: "#1a1006" },
-  switchBtn: { alignItems: "center", marginTop: 8 },
-  switchText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#7a6a50" },
-  switchLink: { color: "#8B6914", fontFamily: "Inter_600SemiBold" },
+  ssoBtnText: {
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: "#ffffff",
+  },
+  switchBtn: {
+    alignItems: "center",
+    marginTop: 4,
+  },
+  switchText: {
+    fontSize: 14,
+    fontFamily: "Inter_400Regular",
+    color: "rgba(255,255,255,0.55)",
+  },
+  switchLink: {
+    color: "#ffffff",
+    fontFamily: "Inter_600SemiBold",
+  },
 });
