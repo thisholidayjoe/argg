@@ -71,8 +71,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const login = useCallback(async (email: string, password: string) => {
     const users = await getUsers();
-    const found = users.find((u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password);
-    if (!found) return { success: false, error: "Invalid email or password" };
+    const identifier = email.toLowerCase().trim();
+    const found = users.find(
+      (u) =>
+        (u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier) &&
+        u.password === password
+    );
+    if (!found) return { success: false, error: "Invalid email, username, or password" };
     const { password: _p, ...safeUser } = found;
     await persistUser(safeUser);
     return { success: true };

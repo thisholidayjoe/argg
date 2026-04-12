@@ -194,13 +194,13 @@ export default function LoginScreen() {
             <Feather name="mail" size={18} color="rgba(255,255,255,0.55)" style={styles.inputIcon} />
             <TextInput
               style={styles.input}
-              placeholder="Email address"
+              placeholder="Email or username"
               placeholderTextColor="rgba(255,255,255,0.35)"
               value={email}
               onChangeText={(t) => { setEmail(t); setLoginError(null); }}
               autoCapitalize="none"
-              keyboardType="email-address"
-              autoComplete="email"
+              keyboardType="default"
+              autoComplete="username"
             />
           </View>
 
