@@ -21,6 +21,7 @@ const BACKGROUNDS = [
   require("@/assets/images/daily_bg_1.png"),
   require("@/assets/images/daily_bg_2.png"),
   require("@/assets/images/daily_bg_3.png"),
+  require("@/assets/images/daily_bg_4.png"),
 ];
 
 function MoodButton({ mood, selected, onPress, icon, label, accentColor }: { mood: MoodType; selected: boolean; onPress: () => void; icon: string; label: string; accentColor: string }) {

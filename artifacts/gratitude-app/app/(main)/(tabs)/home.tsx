@@ -14,7 +14,6 @@ import {
   Image,
   TouchableOpacity,
   StyleSheet,
-  ImageBackground,
   Animated,
   Platform,
 } from "react-native";
@@ -85,6 +84,7 @@ export default function HomeScreen() {
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const glassNestedStyle = { backgroundColor: skin.bgNested, borderColor: skin.borderNested };
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
+  const [remotePhotoError, setRemotePhotoError] = useState(false);
   const [showTutorial, setShowTutorial] = useState(false);
   const [showMore, setShowMore] = useState(false);
 
@@ -109,15 +109,17 @@ export default function HomeScreen() {
       .then((r) => r.json())
       .then((data) => {
         if (data.photo?.id) {
+          setRemotePhotoError(false);
           setRemotePhotoUrl(`${base}/photos/${data.photo.id}/serve`);
         }
       })
       .catch(() => {});
   }, []);
 
-  const bgSource = remotePhotoUrl
+  const localBg = LOCAL_BACKGROUNDS[currentDailyBg];
+  const bgSource = (remotePhotoUrl && !remotePhotoError)
     ? { uri: remotePhotoUrl }
-    : LOCAL_BACKGROUNDS[currentDailyBg];
+    : localBg;
 
   const handleCategorySelect = async (category: typeof CATEGORIES[number]["id"]) => {
     await Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
@@ -129,7 +131,13 @@ export default function HomeScreen() {
   return (
     <>
     <WelcomeTutorial visible={showTutorial} onDone={handleTutorialDone} />
-    <ImageBackground source={bgSource} style={styles.bg} resizeMode="cover">
+    <View style={styles.bg}>
+      <Image
+        source={bgSource}
+        style={StyleSheet.absoluteFill}
+        resizeMode="cover"
+        onError={() => setRemotePhotoError(true)}
+      />
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
@@ -184,7 +192,7 @@ export default function HomeScreen() {
           </View>
         )}
       </View>
-    </ImageBackground>
+    </View>
     </>
   );
 }
