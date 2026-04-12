@@ -102,7 +102,7 @@ export default function CompleteScreen() {
       >
         <View style={styles.mainCard}>
           <Feather name="sun" size={32} color="#f0c060" style={{ alignSelf: "center" }} />
-          <Text style={styles.headline}>Something wonderful will happen today.</Text>
+          <Text style={styles.headline}>Something wonderful will happen today too.</Text>
           <Text style={styles.subhead}>Don't miss it.</Text>
 
           {quote && (
