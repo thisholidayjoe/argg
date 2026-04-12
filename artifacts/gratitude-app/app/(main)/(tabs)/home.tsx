@@ -1,5 +1,6 @@
 import { useApp } from "@/context/AppContext";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
@@ -37,7 +38,17 @@ function getApiBase() {
   return `https://${domain}/api`;
 }
 
-function CategoryButton({ label, onPress, index }: { label: string; onPress: () => void; index: number }) {
+function CategoryButton({
+  label,
+  onPress,
+  index,
+  glassStyle,
+}: {
+  label: string;
+  onPress: () => void;
+  index: number;
+  glassStyle: { backgroundColor: string; borderColor: string };
+}) {
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -50,7 +61,7 @@ function CategoryButton({ label, onPress, index }: { label: string; onPress: () 
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
-        style={styles.categoryBtn}
+        style={[styles.categoryBtn, glassStyle]}
         onPress={onPress}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
@@ -68,6 +79,8 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { currentDailyBg, todayEntry } = useApp();
+  const { skin } = useTheme();
+  const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const [remotePhotoUrl, setRemotePhotoUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -115,7 +128,7 @@ export default function HomeScreen() {
         style={{ flex: 1 }}
       >
         {isAlreadyLogged ? (
-          <View style={styles.alreadyLoggedContainer}>
+          <View style={[styles.alreadyLoggedContainer, glassStyle]}>
             <Text style={styles.alreadyLoggedTitle}>You've logged your gratitude today.</Text>
             <Text style={styles.alreadyLoggedSub}>Come back tomorrow for a fresh moment.</Text>
             <TouchableOpacity
@@ -127,7 +140,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           <View style={styles.promptContainer}>
-            <View style={styles.promptCard}>
+            <View style={[styles.promptCard, glassStyle]}>
               <Text style={styles.promptLabel}>I'm grateful for yesterday because...</Text>
             </View>
             <View style={styles.categoriesContainer}>
@@ -137,6 +150,7 @@ export default function HomeScreen() {
                   label={cat.label}
                   onPress={() => handleCategorySelect(cat.id)}
                   index={i}
+                  glassStyle={glassStyle}
                 />
               ))}
             </View>

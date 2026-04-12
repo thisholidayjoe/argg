@@ -1,6 +1,6 @@
 import { useAuth } from "@/context/AuthContext";
 import { MaterialCommunityIcons, Feather } from "@expo/vector-icons";
-import { Tabs, router } from "expo-router";
+import { Tabs } from "expo-router";
 import React from "react";
 import { View, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -8,27 +8,33 @@ import type { BottomTabBarProps } from "@react-navigation/bottom-tabs";
 
 function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
 
-  const TAB_ICONS: Record<string, React.ReactNode> = {
-    home: (focused: boolean) => (
+  const TAB_ICONS: Record<string, (focused: boolean) => React.ReactNode> = {
+    home: (focused) => (
       <MaterialCommunityIcons
         name="hands-pray"
         size={26}
         color={focused ? "#8B6914" : "#b0a080"}
       />
     ),
-    log: (focused: boolean) => (
+    log: (focused) => (
       <MaterialCommunityIcons
         name="notebook-edit-outline"
         size={25}
         color={focused ? "#8B6914" : "#b0a080"}
       />
     ),
-    profile: (focused: boolean) => (
+    profile: (focused) => (
       <Feather
         name="user"
         size={24}
+        color={focused ? "#8B6914" : "#b0a080"}
+      />
+    ),
+    settings: (focused) => (
+      <Feather
+        name="settings"
+        size={22}
         color={focused ? "#8B6914" : "#b0a080"}
       />
     ),
@@ -64,23 +70,11 @@ function CustomTabBar({ state, descriptors, navigation }: BottomTabBarProps) {
             accessibilityLabel={options.tabBarAccessibilityLabel}
           >
             <View style={[styles.iconWrap, isFocused && styles.iconWrapActive]}>
-              {typeof iconRenderer === "function" ? iconRenderer(isFocused) : null}
+              {iconRenderer ? iconRenderer(isFocused) : null}
             </View>
           </TouchableOpacity>
         );
       })}
-
-      {user?.isAdmin && (
-        <TouchableOpacity
-          style={styles.tabItem}
-          onPress={() => router.push("/(main)/admin")}
-          activeOpacity={0.7}
-        >
-          <View style={styles.iconWrap}>
-            <Feather name="settings" size={22} color="#b0a080" />
-          </View>
-        </TouchableOpacity>
-      )}
     </View>
   );
 }
@@ -94,6 +88,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" />
       <Tabs.Screen name="log" />
       <Tabs.Screen name="profile" />
+      <Tabs.Screen name="settings" />
     </Tabs>
   );
 }
