@@ -1,9 +1,11 @@
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { Feather } from "@expo/vector-icons";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
+import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -14,6 +16,7 @@ import {
   ScrollView,
   ActivityIndicator,
   Modal,
+  Image,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -32,7 +35,17 @@ export default function ProfileScreen() {
   const [sendingEmailChange, setSendingEmailChange] = useState(false);
   const [emailChangeSent, setEmailChangeSent] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showAvatarModal, setShowAvatarModal] = useState(false);
+  const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+
+  useEffect(() => {
+    if (user?.id) {
+      AsyncStorage.getItem(`argg_avatar_${user.id}`).then((uri) => {
+        if (uri) setAvatarUri(uri);
+      });
+    }
+  }, [user?.id]);
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToast({ msg, type });
@@ -106,6 +119,50 @@ export default function ProfileScreen() {
     router.replace("/(auth)/login");
   };
 
+  const saveAvatar = async (uri: string) => {
+    setAvatarUri(uri);
+    await AsyncStorage.setItem(`argg_avatar_${user!.id}`, uri);
+  };
+
+  const pickFromLibrary = async () => {
+    setShowAvatarModal(false);
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      showToast("Please allow photo library access in your device settings.", "error");
+      return;
+    }
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.75,
+      base64: true,
+    });
+    if (!result.canceled && result.assets[0]?.base64) {
+      await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
+      showToast("Profile photo updated.", "success");
+    }
+  };
+
+  const takePhoto = async () => {
+    setShowAvatarModal(false);
+    const perm = await ImagePicker.requestCameraPermissionsAsync();
+    if (!perm.granted) {
+      showToast("Please allow camera access in your device settings.", "error");
+      return;
+    }
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.75,
+      base64: true,
+    });
+    if (!result.canceled && result.assets[0]?.base64) {
+      await saveAvatar(`data:image/jpeg;base64,${result.assets[0].base64}`);
+      showToast("Profile photo updated.", "success");
+    }
+  };
+
   if (!user) return null;
 
   return (
@@ -120,9 +177,22 @@ export default function ProfileScreen() {
         keyboardShouldPersistTaps="handled"
       >
         <View style={styles.avatarSection}>
-          <View style={styles.avatar}>
-            <Feather name="user" size={32} color="#8B6914" />
-          </View>
+          <TouchableOpacity
+            style={styles.avatarWrapper}
+            onPress={() => setShowAvatarModal(true)}
+            activeOpacity={0.8}
+          >
+            <View style={styles.avatar}>
+              {avatarUri ? (
+                <Image source={{ uri: avatarUri }} style={styles.avatarImage} />
+              ) : (
+                <Feather name="user" size={32} color="#8B6914" />
+              )}
+            </View>
+            <View style={styles.avatarEditBadge}>
+              <Feather name="edit-2" size={11} color="#fff" />
+            </View>
+          </TouchableOpacity>
           <Text style={styles.displayName}>{user.username}</Text>
           <Text style={styles.emailText}>{user.email}</Text>
           {user.isAdmin && (
@@ -291,6 +361,33 @@ export default function ProfileScreen() {
         </View>
       )}
 
+      <Modal transparent visible={showAvatarModal} animationType="fade" onRequestClose={() => setShowAvatarModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Update Profile Photo</Text>
+            <TouchableOpacity style={styles.pickerOption} onPress={pickFromLibrary} activeOpacity={0.75}>
+              <View style={styles.pickerOptionIcon}>
+                <Feather name="image" size={20} color="#8B6914" />
+              </View>
+              <Text style={styles.pickerOptionText}>Choose from Library</Text>
+              <Feather name="chevron-right" size={18} color="#b0a080" />
+            </TouchableOpacity>
+            {Platform.OS !== "web" && (
+              <TouchableOpacity style={styles.pickerOption} onPress={takePhoto} activeOpacity={0.75}>
+                <View style={styles.pickerOptionIcon}>
+                  <Feather name="camera" size={20} color="#8B6914" />
+                </View>
+                <Text style={styles.pickerOptionText}>Take a Photo</Text>
+                <Feather name="chevron-right" size={18} color="#b0a080" />
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowAvatarModal(false)} activeOpacity={0.8}>
+              <Text style={styles.modalCancelText} numberOfLines={1}>Cancel</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
       <Modal transparent visible={showLogoutModal} animationType="fade" onRequestClose={() => setShowLogoutModal(false)}>
         <View style={styles.modalOverlay}>
           <View style={styles.modalCard}>
@@ -325,11 +422,53 @@ const styles = StyleSheet.create({
   screenTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#1a1006" },
   content: { padding: 20, gap: 16 },
   avatarSection: { alignItems: "center", gap: 8, paddingVertical: 12 },
+  avatarWrapper: {
+    position: "relative",
+  },
   avatar: {
     width: 80, height: 80, borderRadius: 40,
     backgroundColor: "#f4efe6",
     borderWidth: 2, borderColor: "#d4c8b0",
     alignItems: "center", justifyContent: "center",
+    overflow: "hidden",
+  },
+  avatarImage: {
+    width: 80, height: 80, borderRadius: 40,
+  },
+  avatarEditBadge: {
+    position: "absolute",
+    bottom: 0,
+    right: 0,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: "#8B6914",
+    borderWidth: 2,
+    borderColor: "#faf7f2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pickerOption: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 14,
+    paddingVertical: 14,
+    borderTopWidth: 1,
+    borderTopColor: "#e8e0d0",
+  },
+  pickerOptionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#f4efe6",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  pickerOptionText: {
+    flex: 1,
+    fontSize: 15,
+    fontFamily: "Inter_500Medium",
+    color: "#1a1006",
   },
   displayName: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#1a1006" },
   emailText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#7a6a50" },
