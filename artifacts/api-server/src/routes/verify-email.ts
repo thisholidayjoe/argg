@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import crypto from "crypto";
+import { loadUsers, saveUsers } from "../lib/userStore";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -13,7 +14,6 @@ type PendingVerification = {
 };
 
 const pendingVerifications = new Map<string, PendingVerification>();
-const verifiedUserIds = new Set<string>();
 
 function cleanExpired() {
   const now = Date.now();
@@ -47,8 +47,7 @@ router.post("/verify-email/request", async (req, res): Promise<void> => {
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 40px 24px; background: #faf7f2;">
           <div style="text-align: center; margin-bottom: 32px;">
-            <h1 style="font-size: 28px; letter-spacing: 4px; color: #8B6914; margin: 0;">ARGG</h1>
-            <p style="color: #7a6a50; font-size: 13px; margin: 4px 0 0;">A Reason to be Grateful, Going</p>
+            <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" style="width: 180px; height: auto;" />
           </div>
           <div style="background: #ffffff; border-radius: 20px; padding: 32px; border: 1px solid #e8e0d0;">
             <h2 style="color: #1a1006; font-size: 20px; margin: 0 0 16px;">Confirm your email address</h2>
@@ -81,7 +80,7 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
   const token = Array.isArray(req.query.token) ? req.query.token[0] : req.query.token;
 
   if (!token || typeof token !== "string") {
-    res.status(400).send(verifyPage("Invalid link", "This verification link is missing a token.", false));
+    res.status(400).send(verifyPage("Invalid link", "This verification link is missing a token.", false, undefined, undefined, ""));
     return;
   }
 
@@ -89,21 +88,29 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
   const pending = pendingVerifications.get(token);
 
   if (!pending) {
-    res.status(400).send(verifyPage("Link expired", "This verification link has expired or already been used. Please sign up again or request a new link from the app.", false));
+    res.status(400).send(verifyPage("Link expired", "This verification link has expired or already been used. Please sign up again or request a new link from the app.", false, undefined, undefined, ""));
     return;
   }
 
   if (Date.now() > pending.expiresAt) {
     pendingVerifications.delete(token);
-    res.status(400).send(verifyPage("Link expired", "This verification link has expired. Please request a new one from the app.", false));
+    res.status(400).send(verifyPage("Link expired", "This verification link has expired. Please request a new one from the app.", false, undefined, undefined, pending.appDomain));
     return;
   }
 
   pendingVerifications.delete(token);
 
   const { userId, appDomain } = pending;
-  verifiedUserIds.add(userId);
-  req.log.info({ userId }, "Email verified via link");
+
+  // Mark user verified server-side
+  try {
+    const users = loadUsers();
+    const updated = users.map((u) => u.id === userId ? { ...u, emailVerified: true } : u);
+    saveUsers(updated);
+    req.log.info({ userId }, "Email verified via link");
+  } catch (err) {
+    req.log.error({ err }, "Failed to mark user verified");
+  }
 
   const deepLink = `gratitude-app://verify-email?userId=${encodeURIComponent(userId)}`;
   const webUrl = `https://${appDomain}/verify-email?userId=${encodeURIComponent(userId)}`;
@@ -114,6 +121,7 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
     true,
     deepLink,
     webUrl,
+    appDomain,
   ));
 });
 
@@ -123,14 +131,19 @@ router.get("/verify-email/check", (req, res): void => {
     res.status(400).json({ error: "Missing userId" });
     return;
   }
-  res.json({ verified: verifiedUserIds.has(userId) });
+  const users = loadUsers();
+  const found = users.find((u) => u.id === userId);
+  res.json({ verified: found?.emailVerified === true });
 });
 
-function verifyPage(title: string, message: string, success: boolean, deepLink?: string, webUrl?: string): string {
+function verifyPage(title: string, message: string, success: boolean, deepLink?: string, webUrl?: string, appDomain?: string): string {
   const icon = success ? "&#10003;" : "&#10007;";
   const color = success ? "#22c55e" : "#c0392b";
   const bgColor = success ? "#f0fdf4" : "#fff5f5";
   const borderColor = success ? "#86efac" : "#fca5a5";
+  const logoHtml = appDomain
+    ? `<img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />`
+    : `<div style="font-size:22px;letter-spacing:4px;color:#8B6914;font-weight:700;margin-bottom:28px;">ARGG</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -151,7 +164,7 @@ function verifyPage(title: string, message: string, success: boolean, deepLink?:
 </head>
 <body>
   <div class="card">
-    <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />
+    ${logoHtml}
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
     <p>${message}</p>

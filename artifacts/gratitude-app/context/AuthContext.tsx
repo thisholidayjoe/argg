@@ -41,18 +41,30 @@ export type SignupData = {
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
-const USERS_KEY = "argg_users";
 const CURRENT_USER_KEY = "argg_current_user";
-const ADMIN_EMAIL = "jfreeman@digitopia.agency";
 
-async function getUsers(): Promise<Array<User & { password: string }>> {
-  const raw = await AsyncStorage.getItem(USERS_KEY);
-  if (!raw) return [];
-  return JSON.parse(raw);
+function getApiBase(): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (!domain) throw new Error("EXPO_PUBLIC_DOMAIN not configured");
+  return `https://${domain}/api`;
 }
 
-async function saveUsers(users: Array<User & { password: string }>) {
-  await AsyncStorage.setItem(USERS_KEY, JSON.stringify(users));
+async function apiPost(path: string, body: object): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  const base = getApiBase();
+  const res = await fetch(`${base}${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const data = await res.json();
+  return { ok: res.ok, data };
+}
+
+async function apiGet(path: string): Promise<{ ok: boolean; data: Record<string, unknown> }> {
+  const base = getApiBase();
+  const res = await fetch(`${base}${path}`);
+  const data = await res.json();
+  return { ok: res.ok, data };
 }
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -75,64 +87,37 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = useCallback(async (email: string, password: string) => {
-    const users = await getUsers();
-    const identifier = email.toLowerCase().trim();
-    const found = users.find(
-      (u) =>
-        (u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier) &&
-        u.password === password
-    );
-    if (!found) return { success: false, error: "Invalid email, username, or password" };
-    if (found.emailVerified === false) {
-      const domain = process.env.EXPO_PUBLIC_DOMAIN;
-      let serverVerified = false;
-      if (domain) {
-        try {
-          const res = await fetch(`https://${domain}/api/verify-email/check?userId=${encodeURIComponent(found.id)}`);
-          const data = await res.json();
-          serverVerified = data.verified === true;
-        } catch {}
+    try {
+      const { ok, data } = await apiPost("/auth/login", { email, password });
+      if (!data.success) {
+        return {
+          success: false,
+          error: data.error as string | undefined,
+          pendingVerification: data.pendingVerification as boolean | undefined,
+          unverifiedEmail: data.unverifiedEmail as string | undefined,
+          unverifiedUserId: data.unverifiedUserId as string | undefined,
+        };
       }
-      if (serverVerified) {
-        const updated = users.map((u) => u.id === found.id ? { ...u, emailVerified: true } : u);
-        await saveUsers(updated);
-        const { password: _p, ...safeUser } = { ...found, emailVerified: true };
-        await persistUser(safeUser);
-        return { success: true };
-      }
-      return { success: false, pendingVerification: true, unverifiedEmail: found.email, unverifiedUserId: found.id, error: "Please verify your email address before logging in." };
+      await persistUser(data.user as User);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please check your connection." };
     }
-    const { password: _p, ...safeUser } = found;
-    await persistUser(safeUser);
-    return { success: true };
   }, [persistUser]);
 
   const signup = useCallback(async (data: SignupData) => {
-    const users = await getUsers();
-    if (users.find((u) => u.email.toLowerCase() === data.email.toLowerCase())) {
-      return { success: false, error: "An account with this email already exists" };
+    try {
+      const { ok, data: res } = await apiPost("/auth/signup", data);
+      if (!res.success) {
+        return { success: false, error: res.error as string | undefined };
+      }
+      if (res.user) {
+        await persistUser(res.user as User);
+      }
+      return { success: true, userId: res.userId as string };
+    } catch {
+      return { success: false, error: "Network error. Please check your connection." };
     }
-    if (users.find((u) => u.username.toLowerCase() === data.username.toLowerCase())) {
-      return { success: false, error: "This username is already taken" };
-    }
-    const verified = data._skipVerification === true;
-    const newUser: User & { password: string } = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      email: data.email,
-      username: data.username,
-      password: data.password,
-      isAdmin: data.email.toLowerCase() === ADMIN_EMAIL,
-      createdAt: new Date().toISOString(),
-      consentEmail: data.consentEmail,
-      consentSms: data.consentSms,
-      emailVerified: verified,
-    };
-    await saveUsers([...users, newUser]);
-    if (verified) {
-      const { password: _p, ...safeUser } = newUser;
-      await persistUser(safeUser);
-    }
-    return { success: true, userId: newUser.id };
   }, [persistUser]);
 
   const logout = useCallback(async () => {
@@ -142,38 +127,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const updateUsername = useCallback(async (username: string) => {
     if (!user) return { success: false, error: "Not logged in" };
-    const users = await getUsers();
-    const conflict = users.find((u) => u.username.toLowerCase() === username.toLowerCase() && u.id !== user.id);
-    if (conflict) return { success: false, error: "Username already taken" };
-    const updated = users.map((u) => u.id === user.id ? { ...u, username } : u);
-    await saveUsers(updated);
-    const updatedUser = { ...user, username };
-    await persistUser(updatedUser);
-    return { success: true };
+    try {
+      const { data } = await apiPost("/auth/update-username", { userId: user.id, username });
+      if (!data.success) return { success: false, error: data.error as string | undefined };
+      await persistUser(data.user as User);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please check your connection." };
+    }
   }, [user, persistUser]);
 
   const updatePassword = useCallback(async (currentPassword: string, newPassword: string) => {
     if (!user) return { success: false, error: "Not logged in" };
-    const users = await getUsers();
-    const found = users.find((u) => u.id === user.id);
-    if (!found || found.password !== currentPassword) return { success: false, error: "Current password is incorrect" };
-    const updated = users.map((u) => u.id === user.id ? { ...u, password: newPassword } : u);
-    await saveUsers(updated);
-    return { success: true };
+    try {
+      const { data } = await apiPost("/auth/update-password", { userId: user.id, currentPassword, newPassword });
+      if (!data.success) return { success: false, error: data.error as string | undefined };
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please check your connection." };
+    }
   }, [user]);
 
   const resetPassword = useCallback(async (email: string, newPassword: string) => {
-    const users = await getUsers();
-    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!found) return { success: false, error: "No account found with that email address." };
-    if (found.password.startsWith("__sso_")) {
-      return { success: false, error: "This account uses Google or Apple sign-in and does not have a password." };
+    try {
+      const { data } = await apiPost("/auth/reset-password", { email, newPassword });
+      if (!data.success) return { success: false, error: data.error as string | undefined };
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please check your connection." };
     }
-    const updated = users.map((u) =>
-      u.id === found.id ? { ...u, password: newPassword } : u
-    );
-    await saveUsers(updated);
-    return { success: true };
   }, []);
 
   const loginWithSSO = useCallback(async (provider: "google" | "apple", email: string, displayName?: string) => {
@@ -181,21 +163,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const ssoEmail = `sso_${provider}_${normalised.replace(/[^a-z0-9]/g, "_")}@argg.app`;
     const ssoPassword = `__sso_${provider}__${normalised}`;
 
-    const users = await getUsers();
-    const existing = users.find((u) => u.email === ssoEmail);
-    if (existing) {
-      const { password: _p, ...safeUser } = existing;
-      await persistUser(safeUser);
-      return { success: true };
-    }
+    // Try login first (account may already exist)
+    try {
+      const loginRes = await apiPost("/auth/login", { email: ssoEmail, password: ssoPassword });
+      if (loginRes.data.success) {
+        await persistUser(loginRes.data.user as User);
+        return { success: true };
+      }
+    } catch {}
 
+    // Create new SSO account
     let username = displayName
       ? displayName.trim().toLowerCase().replace(/\s+/g, "").slice(0, 16)
       : normalised.split("@")[0].replace(/[^a-z0-9]/g, "").slice(0, 12);
     if (!username) username = `${provider}user`;
-    if (users.find((u) => u.username.toLowerCase() === username.toLowerCase())) {
-      username = `${username}${Date.now().toString().slice(-4)}`;
-    }
 
     return signup({
       email: ssoEmail,
@@ -211,13 +192,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
     if (!domain) return { success: false, error: "App domain not configured" };
     try {
-      const res = await fetch(`https://${domain}/api/verify-email/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId, email, appDomain: domain }),
-      });
-      const data = await res.json();
-      if (!res.ok) return { success: false, error: data.error || "Failed to send verification email" };
+      const { ok, data } = await apiPost("/verify-email/request", { userId, email, appDomain: domain });
+      if (!ok) return { success: false, error: (data.error as string) || "Failed to send verification email" };
       return { success: true };
     } catch {
       return { success: false, error: "Network error. Please try again." };
@@ -225,44 +201,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const markEmailVerified = useCallback(async (userId: string) => {
-    const users = await getUsers();
-    const found = users.find((u) => u.id === userId);
-    if (!found) {
-      const domain = process.env.EXPO_PUBLIC_DOMAIN;
-      if (domain) {
-        try {
-          const res = await fetch(`https://${domain}/api/verify-email/check?userId=${encodeURIComponent(userId)}`);
-          const data = await res.json();
-          if (data.verified) {
-            return { success: true, requiresLogin: true };
-          }
-        } catch {}
-      }
-      return { success: false, error: "Account not found" };
+    try {
+      const { data } = await apiPost("/auth/mark-verified", { userId });
+      if (!data.success) return { success: false, error: (data.error as string) || "Account not found" };
+      await persistUser(data.user as User);
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
     }
-    const updated = users.map((u) => u.id === userId ? { ...u, emailVerified: true } : u);
-    await saveUsers(updated);
-    const { password: _p, ...safeUser } = { ...found, emailVerified: true };
-    await persistUser(safeUser);
-    return { success: true };
   }, [persistUser]);
 
   const sendPasswordResetEmail = useCallback(async (email: string) => {
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
     if (!domain) return { success: false, error: "App domain not configured" };
-    const users = await getUsers();
-    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-    if (!found || found.password?.startsWith("__sso_")) {
-      return { success: true };
-    }
     try {
-      const res = await fetch(`https://${domain}/api/reset-password/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), appDomain: domain }),
-      });
-      const data = await res.json();
-      if (!res.ok) return { success: false, error: data.error || "Failed to send reset email" };
+      const { ok, data } = await apiPost("/reset-password/request", { email: email.trim(), appDomain: domain });
+      if (!ok) return { success: false, error: (data.error as string) || "Failed to send reset email" };
       return { success: true };
     } catch {
       return { success: false, error: "Network error. Please try again." };
@@ -274,18 +228,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
     if (!domain) return { success: false, error: "App domain not configured" };
     try {
-      const res = await fetch(`https://${domain}/api/email-change/request`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user.id,
-          currentEmail: user.email,
-          newEmail,
-          appDomain: domain,
-        }),
+      const { ok, data } = await apiPost("/email-change/request", {
+        userId: user.id,
+        currentEmail: user.email,
+        newEmail,
+        appDomain: domain,
       });
-      const data = await res.json();
-      if (!res.ok) return { success: false, error: data.error || "Failed to send confirmation" };
+      if (!ok) return { success: false, error: (data.error as string) || "Failed to send confirmation" };
       return { success: true };
     } catch {
       return { success: false, error: "Network error. Please try again." };
@@ -293,15 +242,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user]);
 
   const applyEmailChange = useCallback(async (userId: string, newEmail: string) => {
-    const users = await getUsers();
-    const conflict = users.find((u) => u.email.toLowerCase() === newEmail.toLowerCase() && u.id !== userId);
-    if (conflict) return { success: false, error: "This email is already in use" };
-    const updated = users.map((u) => u.id === userId ? { ...u, email: newEmail } : u);
-    await saveUsers(updated);
-    if (user && user.id === userId) {
-      await persistUser({ ...user, email: newEmail });
+    try {
+      const { data } = await apiPost("/auth/apply-email-change", { userId, newEmail });
+      if (!data.success) return { success: false, error: data.error as string | undefined };
+      if (user && user.id === userId) {
+        await persistUser(data.user as User);
+      }
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
     }
-    return { success: true };
   }, [user, persistUser]);
 
   return (

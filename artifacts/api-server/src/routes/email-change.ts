@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import { logger } from "../lib/logger";
 import crypto from "crypto";
+import { loadUsers, saveUsers } from "../lib/userStore";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -9,6 +10,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 type PendingChange = {
   userId: string;
   newEmail: string;
+  appDomain: string;
   expiresAt: number;
 };
 
@@ -45,7 +47,7 @@ router.post("/email-change/request", async (req, res): Promise<void> => {
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = Date.now() + 30 * 60 * 1000;
 
-  pendingChanges.set(token, { userId, newEmail, expiresAt });
+  pendingChanges.set(token, { userId, newEmail, appDomain, expiresAt });
 
   const confirmUrl = `https://${appDomain}/confirm-email?token=${token}`;
 
@@ -57,8 +59,7 @@ router.post("/email-change/request", async (req, res): Promise<void> => {
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 40px 24px; background: #faf7f2;">
           <div style="text-align: center; margin-bottom: 32px;">
-            <h1 style="font-size: 28px; letter-spacing: 4px; color: #8B6914; margin: 0;">ARGG</h1>
-            <p style="color: #7a6a50; font-size: 13px; margin: 4px 0 0;">A Reason to be Grateful, Going</p>
+            <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" style="width: 180px; height: auto;" />
           </div>
           <div style="background: #ffffff; border-radius: 20px; padding: 32px; border: 1px solid #e8e0d0;">
             <h2 style="color: #1a1006; font-size: 20px; margin: 0 0 16px;">Confirm your new email</h2>
@@ -73,7 +74,7 @@ router.post("/email-change/request", async (req, res): Promise<void> => {
             </p>
           </div>
           <p style="text-align: center; color: #b0a080; font-size: 12px; margin-top: 24px;">
-            © ARGG. This email was sent to ${newEmail}.
+            &copy; ARGG. This email was sent to ${newEmail}.
           </p>
         </div>
       `,
@@ -91,7 +92,7 @@ router.get("/email-change/confirm", async (req, res): Promise<void> => {
   const token = Array.isArray(req.query.token) ? req.query.token[0] : req.query.token;
 
   if (!token || typeof token !== "string") {
-    res.status(400).send(confirmPage("Invalid link", "This confirmation link is missing a token.", false));
+    res.status(400).send(confirmPage("Invalid link", "This confirmation link is missing a token.", false, undefined, undefined, undefined, ""));
     return;
   }
 
@@ -99,20 +100,32 @@ router.get("/email-change/confirm", async (req, res): Promise<void> => {
   const pending = pendingChanges.get(token);
 
   if (!pending) {
-    res.status(400).send(confirmPage("Link expired", "This confirmation link has expired or already been used. Please request a new email change from the app.", false));
+    res.status(400).send(confirmPage("Link expired", "This confirmation link has expired or already been used. Please request a new email change from the app.", false, undefined, undefined, undefined, ""));
     return;
   }
 
   if (Date.now() > pending.expiresAt) {
     pendingChanges.delete(token);
-    res.status(400).send(confirmPage("Link expired", "This confirmation link has expired. Please request a new email change from the app.", false));
+    res.status(400).send(confirmPage("Link expired", "This confirmation link has expired. Please request a new email change from the app.", false, undefined, undefined, undefined, pending.appDomain));
     return;
   }
 
   pendingChanges.delete(token);
 
-  const { userId, newEmail } = pending;
-  req.log.info({ userId, newEmail }, "Email change confirmed via link");
+  const { userId, newEmail, appDomain } = pending;
+
+  // Apply email change server-side
+  try {
+    const users = loadUsers();
+    const conflict = users.find((u) => u.email.toLowerCase() === newEmail.toLowerCase() && u.id !== userId);
+    if (!conflict) {
+      const updated = users.map((u) => u.id === userId ? { ...u, email: newEmail } : u);
+      saveUsers(updated);
+    }
+    req.log.info({ userId, newEmail }, "Email change confirmed and applied");
+  } catch (err) {
+    req.log.error({ err }, "Failed to apply email change");
+  }
 
   const deepLink = `gratitude-app://confirm-email?userId=${encodeURIComponent(userId)}&newEmail=${encodeURIComponent(newEmail)}&confirmed=true`;
 
@@ -122,7 +135,8 @@ router.get("/email-change/confirm", async (req, res): Promise<void> => {
     true,
     deepLink,
     userId,
-    newEmail
+    newEmail,
+    appDomain,
   ));
 });
 
@@ -136,11 +150,14 @@ router.post("/email-change/poll", async (req, res): Promise<void> => {
   res.json({ confirmed: !pending });
 });
 
-function confirmPage(title: string, message: string, success: boolean, deepLink?: string, userId?: string, newEmail?: string): string {
+function confirmPage(title: string, message: string, success: boolean, deepLink?: string, userId?: string, newEmail?: string, appDomain?: string): string {
   const icon = success ? "✓" : "✗";
   const color = success ? "#22c55e" : "#c0392b";
   const bgColor = success ? "#f0fdf4" : "#fff5f5";
   const borderColor = success ? "#86efac" : "#fca5a5";
+  const logoHtml = appDomain
+    ? `<img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />`
+    : `<div style="font-size:22px;letter-spacing:4px;color:#8B6914;font-weight:700;margin-bottom:28px;">ARGG</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -161,7 +178,7 @@ function confirmPage(title: string, message: string, success: boolean, deepLink?
 </head>
 <body>
   <div class="card">
-    <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />
+    ${logoHtml}
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
     <p>${message}</p>

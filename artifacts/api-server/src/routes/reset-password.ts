@@ -1,12 +1,14 @@
 import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import crypto from "crypto";
+import { loadUsers } from "../lib/userStore";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
 
 type PendingReset = {
   email: string;
+  appDomain: string;
   expiresAt: number;
 };
 
@@ -27,12 +29,21 @@ router.post("/reset-password/request", async (req, res): Promise<void> => {
     return;
   }
 
+  // Check user exists and isn't SSO-only
+  const users = loadUsers();
+  const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  if (!found || found.password.startsWith("__sso_")) {
+    // Silent success for security (don't reveal if email exists)
+    res.json({ success: true });
+    return;
+  }
+
   cleanExpired();
 
   const token = crypto.randomBytes(32).toString("hex");
   const expiresAt = Date.now() + 60 * 60 * 1000;
 
-  pendingResets.set(token, { email: email.trim().toLowerCase(), expiresAt });
+  pendingResets.set(token, { email: email.trim().toLowerCase(), appDomain, expiresAt });
 
   const confirmUrl = `https://${appDomain}/api/reset-password/confirm?token=${token}`;
 
@@ -44,8 +55,7 @@ router.post("/reset-password/request", async (req, res): Promise<void> => {
       html: `
         <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 480px; margin: 0 auto; padding: 40px 24px; background: #faf7f2;">
           <div style="text-align: center; margin-bottom: 32px;">
-            <h1 style="font-size: 28px; letter-spacing: 4px; color: #8B6914; margin: 0;">ARGG</h1>
-            <p style="color: #7a6a50; font-size: 13px; margin: 4px 0 0;">A Reason to be Grateful, Going</p>
+            <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" style="width: 180px; height: auto;" />
           </div>
           <div style="background: #ffffff; border-radius: 20px; padding: 32px; border: 1px solid #e8e0d0;">
             <h2 style="color: #1a1006; font-size: 20px; margin: 0 0 16px;">Reset your password</h2>
@@ -78,7 +88,7 @@ router.get("/reset-password/confirm", async (req, res): Promise<void> => {
   const token = Array.isArray(req.query.token) ? req.query.token[0] : req.query.token;
 
   if (!token || typeof token !== "string") {
-    res.status(400).send(resetPage("Invalid link", "This password reset link is missing a token.", false));
+    res.status(400).send(resetPage("Invalid link", "This password reset link is missing a token.", false, undefined, ""));
     return;
   }
 
@@ -86,19 +96,19 @@ router.get("/reset-password/confirm", async (req, res): Promise<void> => {
   const pending = pendingResets.get(token);
 
   if (!pending) {
-    res.status(400).send(resetPage("Link expired", "This password reset link has expired or already been used. Please request a new one from the app.", false));
+    res.status(400).send(resetPage("Link expired", "This password reset link has expired or already been used. Please request a new one from the app.", false, undefined, ""));
     return;
   }
 
   if (Date.now() > pending.expiresAt) {
     pendingResets.delete(token);
-    res.status(400).send(resetPage("Link expired", "This password reset link has expired. Please request a new one from the app.", false));
+    res.status(400).send(resetPage("Link expired", "This password reset link has expired. Please request a new one from the app.", false, undefined, pending.appDomain));
     return;
   }
 
   pendingResets.delete(token);
 
-  const { email } = pending;
+  const { email, appDomain } = pending;
   req.log.info({ email }, "Password reset confirmed via link");
 
   const deepLink = `gratitude-app://reset-password?email=${encodeURIComponent(email)}`;
@@ -108,14 +118,18 @@ router.get("/reset-password/confirm", async (req, res): Promise<void> => {
     "Tap the button below to open the ARGG app and choose your new password.",
     true,
     deepLink,
+    appDomain,
   ));
 });
 
-function resetPage(title: string, message: string, success: boolean, deepLink?: string): string {
+function resetPage(title: string, message: string, success: boolean, deepLink?: string, appDomain?: string): string {
   const icon = success ? "&#10003;" : "&#10007;";
   const color = success ? "#22c55e" : "#c0392b";
   const bgColor = success ? "#f0fdf4" : "#fff5f5";
   const borderColor = success ? "#86efac" : "#fca5a5";
+  const logoHtml = appDomain
+    ? `<img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />`
+    : `<div style="font-size:22px;letter-spacing:4px;color:#8B6914;font-weight:700;margin-bottom:28px;">ARGG</div>`;
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -136,7 +150,7 @@ function resetPage(title: string, message: string, success: boolean, deepLink?: 
 </head>
 <body>
   <div class="card">
-    <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />
+    ${logoHtml}
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
     <p>${message}</p>
