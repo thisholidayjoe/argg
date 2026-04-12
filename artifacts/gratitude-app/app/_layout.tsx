@@ -56,7 +56,9 @@ export default function RootLayout() {
 
   useEffect(() => {
     if (fontsLoaded || fontError) {
-      SplashScreen.hideAsync();
+      // Wrap in catch: on re-mount (e.g. after logout) the native splash screen
+      // may already be gone, which throws a benign "not registered" error in Expo Go.
+      SplashScreen.hideAsync().catch(() => {});
     }
   }, [fontsLoaded, fontError]);
 
