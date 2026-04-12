@@ -1,10 +1,11 @@
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
+import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import { Feather } from "@expo/vector-icons";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useRef, useState } from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -17,8 +18,6 @@ import {
   ActivityIndicator,
   Image,
   ImageBackground,
-  Modal,
-  KeyboardAvoidingView,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -31,15 +30,12 @@ export default function LoginScreen() {
   const insets = useSafeAreaInsets();
   const { login, loginWithSSO } = useAuth();
   const { skin } = useTheme();
+  const signInWithGoogle = useGoogleAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState<"google" | "apple" | null>(null);
-  const [ssoProvider, setSsoProvider] = useState<"google" | "apple" | null>(null);
-  const [ssoEmail, setSsoEmail] = useState("");
-  const [ssoError, setSsoError] = useState("");
-  const ssoInputRef = useRef<TextInput>(null);
 
   const handleLogin = async () => {
     if (!email.trim() || !password.trim()) {
@@ -56,28 +52,30 @@ export default function LoginScreen() {
     }
   };
 
-  const handleSSO = (provider: "google" | "apple") => {
-    setSsoEmail("");
-    setSsoError("");
-    setSsoProvider(provider);
-  };
-
-  const confirmSSO = async () => {
-    if (!ssoProvider) return;
-    const trimmed = ssoEmail.trim();
-    if (!trimmed || !trimmed.includes("@")) {
-      setSsoError("Please enter a valid email address.");
+  const handleGoogleSSO = async () => {
+    setSsoLoading("google");
+    const ssoResult = await signInWithGoogle();
+    if (!ssoResult.success) {
+      setSsoLoading(null);
+      if (!ssoResult.cancelled) {
+        Alert.alert("Google Sign-In failed", ssoResult.error);
+      }
       return;
     }
-    setSsoProvider(null);
-    setSsoLoading(ssoProvider);
-    const result = await loginWithSSO(ssoProvider, trimmed);
+    const result = await loginWithSSO("google", ssoResult.email, ssoResult.name ?? undefined);
     setSsoLoading(null);
     if (!result.success) {
       Alert.alert("Sign-in failed", result.error || "Something went wrong.");
     } else {
       router.replace("/(main)/(tabs)/home");
     }
+  };
+
+  const handleAppleSSO = async () => {
+    Alert.alert(
+      "Apple Sign-In",
+      "Apple Sign-In requires a native build deployed to the App Store. It is not available in this preview."
+    );
   };
 
   return (
@@ -163,7 +161,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity
             style={styles.ssoBtn}
-            onPress={() => handleSSO("google")}
+            onPress={handleGoogleSSO}
             disabled={ssoLoading !== null}
             activeOpacity={0.8}
           >
@@ -179,7 +177,7 @@ export default function LoginScreen() {
 
           <TouchableOpacity
             style={styles.ssoBtn}
-            onPress={() => handleSSO("apple")}
+            onPress={handleAppleSSO}
             disabled={ssoLoading !== null}
             activeOpacity={0.8}
           >
@@ -205,70 +203,6 @@ export default function LoginScreen() {
         </View>
       </ScrollView>
 
-      <Modal
-        transparent
-        visible={ssoProvider !== null}
-        animationType="fade"
-        onRequestClose={() => setSsoProvider(null)}
-      >
-        <KeyboardAvoidingView
-          style={styles.ssoModalOverlay}
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-        >
-          <View style={styles.ssoModalCard}>
-            <View style={styles.ssoModalHeader}>
-              {ssoProvider === "google" ? (
-                <MaterialCommunityIcons name="google" size={28} color="#DB4437" />
-              ) : (
-                <MaterialCommunityIcons name="apple" size={28} color="#111" />
-              )}
-              <Text style={styles.ssoModalTitle}>
-                Sign in with {ssoProvider === "google" ? "Google" : "Apple"}
-              </Text>
-            </View>
-            <Text style={styles.ssoModalSubtitle}>
-              Enter the email address associated with your{" "}
-              {ssoProvider === "google" ? "Google" : "Apple"} account.
-            </Text>
-            <TextInput
-              ref={ssoInputRef}
-              style={[styles.ssoModalInput, ssoError ? styles.ssoModalInputError : null]}
-              placeholder="Email address"
-              placeholderTextColor="#aaa"
-              value={ssoEmail}
-              onChangeText={(t) => { setSsoEmail(t); setSsoError(""); }}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoFocus
-              returnKeyType="go"
-              onSubmitEditing={confirmSSO}
-            />
-            {ssoError ? (
-              <Text style={styles.ssoModalError}>{ssoError}</Text>
-            ) : null}
-            <View style={styles.ssoModalActions}>
-              <TouchableOpacity
-                style={styles.ssoModalCancel}
-                onPress={() => setSsoProvider(null)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.ssoModalCancelText} numberOfLines={1}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[
-                  styles.ssoModalConfirm,
-                  ssoProvider === "google" ? styles.ssoModalConfirmGoogle : styles.ssoModalConfirmApple,
-                ]}
-                onPress={confirmSSO}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.ssoModalConfirmText} numberOfLines={1}>Continue</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
     </ImageBackground>
   );
 }
@@ -400,95 +334,5 @@ const styles = StyleSheet.create({
   switchLink: {
     color: "#ffffff",
     fontFamily: "Inter_600SemiBold",
-  },
-  ssoModalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0,0,0,0.55)",
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 28,
-  },
-  ssoModalCard: {
-    backgroundColor: "#ffffff",
-    borderRadius: 20,
-    padding: 24,
-    width: "100%",
-    maxWidth: 360,
-    gap: 16,
-  },
-  ssoModalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  ssoModalTitle: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-    color: "#1a1a1a",
-  },
-  ssoModalSubtitle: {
-    fontSize: 14,
-    fontFamily: "Inter_400Regular",
-    color: "#555",
-    lineHeight: 20,
-  },
-  ssoModalInput: {
-    borderWidth: 1.5,
-    borderColor: "#ddd",
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 15,
-    fontFamily: "Inter_400Regular",
-    color: "#111",
-    backgroundColor: "#f9f9f9",
-  },
-  ssoModalInputError: {
-    borderColor: "#e53e3e",
-  },
-  ssoModalError: {
-    fontSize: 13,
-    fontFamily: "Inter_400Regular",
-    color: "#e53e3e",
-    marginTop: -8,
-  },
-  ssoModalActions: {
-    flexDirection: "row",
-    gap: 12,
-    marginTop: 4,
-  },
-  ssoModalCancel: {
-    flex: 1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: "#ddd",
-    alignItems: "center",
-  },
-  ssoModalCancelText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: "#555",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
-  },
-  ssoModalConfirm: {
-    flex: 1,
-    paddingVertical: 13,
-    borderRadius: 12,
-    alignItems: "center",
-  },
-  ssoModalConfirmGoogle: {
-    backgroundColor: "#DB4437",
-  },
-  ssoModalConfirmApple: {
-    backgroundColor: "#111111",
-  },
-  ssoModalConfirmText: {
-    fontSize: 14,
-    fontFamily: "Inter_600SemiBold",
-    color: "#ffffff",
-    textTransform: "uppercase",
-    letterSpacing: 0.6,
   },
 });

@@ -20,7 +20,7 @@ type AuthContextType = {
   logout: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
-  loginWithSSO: (provider: "google" | "apple", email: string) => Promise<{ success: boolean; error?: string }>;
+  loginWithSSO: (provider: "google" | "apple", email: string, displayName?: string) => Promise<{ success: boolean; error?: string }>;
   requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
 };
@@ -130,7 +130,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [user]);
 
-  const loginWithSSO = useCallback(async (provider: "google" | "apple", email: string) => {
+  const loginWithSSO = useCallback(async (provider: "google" | "apple", email: string, displayName?: string) => {
     const normalised = email.trim().toLowerCase();
     const ssoEmail = `sso_${provider}_${normalised.replace(/[^a-z0-9]/g, "_")}@argg.app`;
     const ssoPassword = `__sso_${provider}__${normalised}`;
@@ -143,9 +143,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       return { success: true };
     }
 
-    const slug = normalised.split("@")[0].replace(/[^a-z0-9]/g, "").slice(0, 12);
-    let username = slug || `${provider}user`;
-    if (users.find((u) => u.username.toLowerCase() === username)) {
+    let username = displayName
+      ? displayName.trim().toLowerCase().replace(/\s+/g, "").slice(0, 16)
+      : normalised.split("@")[0].replace(/[^a-z0-9]/g, "").slice(0, 12);
+    if (!username) username = `${provider}user`;
+    if (users.find((u) => u.username.toLowerCase() === username.toLowerCase())) {
       username = `${username}${Date.now().toString().slice(-4)}`;
     }
 
