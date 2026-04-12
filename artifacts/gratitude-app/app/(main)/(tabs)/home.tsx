@@ -163,7 +163,7 @@ export default function HomeScreen() {
                 style={styles.viewLogBtn}
                 onPress={() => router.navigate("/(main)/(tabs)/log")}
               >
-                <Text style={styles.viewLogBtnText}>View your log</Text>
+                <Text style={styles.viewLogBtnText}>View log</Text>
               </TouchableOpacity>
             </View>
           </View>
