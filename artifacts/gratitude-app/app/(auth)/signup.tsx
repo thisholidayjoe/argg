@@ -26,7 +26,6 @@ export default function SignupScreen() {
   const signInWithGoogle = useGoogleAuth();
   const signInWithApple = useAppleAuth();
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -36,7 +35,7 @@ export default function SignupScreen() {
   const [ssoLoading, setSsoLoading] = useState<"google" | "apple" | null>(null);
 
   const handleSignup = async () => {
-    if (!email.trim() || !phone.trim() || !username.trim() || !password.trim()) {
+    if (!email.trim() || !username.trim() || !password.trim()) {
       Alert.alert("Missing fields", "Please fill in all required fields.");
       return;
     }
@@ -58,7 +57,7 @@ export default function SignupScreen() {
     }
 
     setLoading(true);
-    const data: SignupData = { email: email.trim(), phone: phone.trim(), username: username.trim(), password, consentEmail, consentSms };
+    const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail, consentSms };
     const result = await signup(data);
     setLoading(false);
     if (!result.success) {
@@ -135,11 +134,6 @@ export default function SignupScreen() {
         <View style={styles.inputWrapper}>
           <Feather name="mail" size={18} color="#7a6a50" style={styles.inputIcon} />
           <TextInput style={styles.input} placeholder="Email address *" placeholderTextColor="#b0a080" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-        </View>
-
-        <View style={styles.inputWrapper}>
-          <Feather name="phone" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput style={styles.input} placeholder="Phone number *" placeholderTextColor="#b0a080" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" />
         </View>
 
         <View style={styles.inputWrapper}>

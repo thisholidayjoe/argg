@@ -4,7 +4,7 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 export type User = {
   id: string;
   email: string;
-  phone: string;
+  phone?: string;
   username: string;
   isAdmin: boolean;
   createdAt: string;
@@ -28,7 +28,6 @@ type AuthContextType = {
 
 export type SignupData = {
   email: string;
-  phone: string;
   username: string;
   password: string;
   consentEmail: boolean;
@@ -90,7 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const newUser: User & { password: string } = {
       id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
       email: data.email,
-      phone: data.phone,
       username: data.username,
       password: data.password,
       isAdmin: data.email.toLowerCase() === ADMIN_EMAIL,
@@ -168,7 +166,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     return signup({
       email: ssoEmail,
-      phone: "",
       username,
       password: ssoPassword,
       consentEmail: true,
