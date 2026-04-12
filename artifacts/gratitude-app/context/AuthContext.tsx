@@ -20,7 +20,7 @@ type AuthContextType = {
   logout: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
-  loginWithSSO: (provider: "google" | "apple") => Promise<{ success: boolean; error?: string }>;
+  loginWithSSO: (provider: "google" | "apple", email: string) => Promise<{ success: boolean; error?: string }>;
   requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
 };
@@ -130,19 +130,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [user]);
 
-  const loginWithSSO = useCallback(async (provider: "google" | "apple") => {
-    const mockEmail = `sso_${provider}_${Date.now()}@argg.app`;
-    const mockUsername = `${provider}user${Date.now().toString().slice(-4)}`;
-    const result = await signup({
-      email: mockEmail,
+  const loginWithSSO = useCallback(async (provider: "google" | "apple", email: string) => {
+    const normalised = email.trim().toLowerCase();
+    const ssoEmail = `sso_${provider}_${normalised.replace(/[^a-z0-9]/g, "_")}@argg.app`;
+    const ssoPassword = `__sso_${provider}__${normalised}`;
+
+    const users = await getUsers();
+    const existing = users.find((u) => u.email === ssoEmail);
+    if (existing) {
+      const { password: _p, ...safeUser } = existing;
+      await persistUser(safeUser);
+      return { success: true };
+    }
+
+    const slug = normalised.split("@")[0].replace(/[^a-z0-9]/g, "").slice(0, 12);
+    let username = slug || `${provider}user`;
+    if (users.find((u) => u.username.toLowerCase() === username)) {
+      username = `${username}${Date.now().toString().slice(-4)}`;
+    }
+
+    return signup({
+      email: ssoEmail,
       phone: "",
-      username: mockUsername,
-      password: "sso_" + Math.random().toString(36),
+      username,
+      password: ssoPassword,
       consentEmail: true,
       consentSms: false,
     });
-    return result;
-  }, [signup]);
+  }, [signup, persistUser]);
 
   const requestEmailChange = useCallback(async (newEmail: string) => {
     if (!user) return { success: false, error: "Not logged in" };
