@@ -143,8 +143,7 @@ function verifyPage(title: string, message: string, success: boolean, deepLink?:
     body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #faf7f2; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
     .card { background: #fff; border-radius: 24px; padding: 40px 32px; max-width: 400px; width: 100%; text-align: center; border: 1px solid #e8e0d0; box-shadow: 0 4px 24px rgba(0,0,0,0.06); }
     .icon { width: 64px; height: 64px; border-radius: 50%; background: ${bgColor}; border: 2px solid ${borderColor}; display: flex; align-items: center; justify-content: center; margin: 0 auto 20px; font-size: 28px; color: ${color}; }
-    .brand { font-size: 22px; letter-spacing: 4px; color: #8B6914; font-weight: 700; margin-bottom: 4px; }
-    .tagline { font-size: 12px; color: #7a6a50; margin-bottom: 28px; }
+    .logo { width: 180px; height: auto; margin-bottom: 28px; }
     h1 { font-size: 22px; color: #1a1006; margin-bottom: 12px; }
     p { font-size: 15px; color: #3a2e1a; line-height: 1.6; margin-bottom: 24px; }
     .btn { display: inline-block; background: #8B6914; color: #faf7f2; text-decoration: none; padding: 14px 32px; border-radius: 14px; font-size: 16px; font-weight: 600; cursor: pointer; }
@@ -152,8 +151,7 @@ function verifyPage(title: string, message: string, success: boolean, deepLink?:
 </head>
 <body>
   <div class="card">
-    <div class="brand">ARGG</div>
-    <div class="tagline">A Reason to be Grateful, Going</div>
+    <img src="https://${appDomain}/static/argg-logo-black.png" alt="ARGG" class="logo" />
     <div class="icon">${icon}</div>
     <h1>${title}</h1>
     <p>${message}</p>
