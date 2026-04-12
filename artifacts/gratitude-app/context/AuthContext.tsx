@@ -20,6 +20,7 @@ type AuthContextType = {
   logout: () => Promise<void>;
   updateUsername: (username: string) => Promise<{ success: boolean; error?: string }>;
   updatePassword: (currentPassword: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
+  resetPassword: (email: string, newPassword: string) => Promise<{ success: boolean; error?: string }>;
   loginWithSSO: (provider: "google" | "apple", email: string, displayName?: string) => Promise<{ success: boolean; error?: string }>;
   requestEmailChange: (newEmail: string) => Promise<{ success: boolean; error?: string }>;
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
@@ -130,6 +131,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [user]);
 
+  const resetPassword = useCallback(async (email: string, newPassword: string) => {
+    const users = await getUsers();
+    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (!found) return { success: false, error: "No account found with that email address." };
+    if (found.password.startsWith("__sso_")) {
+      return { success: false, error: "This account uses Google or Apple sign-in and does not have a password." };
+    }
+    const updated = users.map((u) =>
+      u.id === found.id ? { ...u, password: newPassword } : u
+    );
+    await saveUsers(updated);
+    return { success: true };
+  }, []);
+
   const loginWithSSO = useCallback(async (provider: "google" | "apple", email: string, displayName?: string) => {
     const normalised = email.trim().toLowerCase();
     const ssoEmail = `sso_${provider}_${normalised.replace(/[^a-z0-9]/g, "_")}@argg.app`;
@@ -197,7 +212,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, persistUser]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, loginWithSSO, requestEmailChange, applyEmailChange }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange }}>
       {children}
     </AuthContext.Provider>
   );
