@@ -27,6 +27,7 @@ type AuthContextType = {
   applyEmailChange: (userId: string, newEmail: string) => Promise<{ success: boolean; error?: string }>;
   sendVerificationEmail: (userId: string, email: string) => Promise<{ success: boolean; error?: string }>;
   markEmailVerified: (userId: string) => Promise<{ success: boolean; error?: string }>;
+  sendPasswordResetEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
 };
 
 export type SignupData = {
@@ -218,6 +219,28 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return { success: true };
   }, [persistUser]);
 
+  const sendPasswordResetEmail = useCallback(async (email: string) => {
+    const domain = process.env.EXPO_PUBLIC_DOMAIN;
+    if (!domain) return { success: false, error: "App domain not configured" };
+    const users = await getUsers();
+    const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+    if (!found || found.password?.startsWith("__sso_")) {
+      return { success: true };
+    }
+    try {
+      const res = await fetch(`https://${domain}/api/reset-password/request`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim(), appDomain: domain }),
+      });
+      const data = await res.json();
+      if (!res.ok) return { success: false, error: data.error || "Failed to send reset email" };
+      return { success: true };
+    } catch {
+      return { success: false, error: "Network error. Please try again." };
+    }
+  }, []);
+
   const requestEmailChange = useCallback(async (newEmail: string) => {
     if (!user) return { success: false, error: "Not logged in" };
     const domain = process.env.EXPO_PUBLIC_DOMAIN;
@@ -254,7 +277,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [user, persistUser]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange, sendVerificationEmail, markEmailVerified }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange, sendVerificationEmail, markEmailVerified, sendPasswordResetEmail }}>
       {children}
     </AuthContext.Provider>
   );

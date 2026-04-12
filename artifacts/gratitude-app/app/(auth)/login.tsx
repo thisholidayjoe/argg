@@ -29,11 +29,10 @@ const INPUT_BG = "rgba(255,255,255,0.10)";
 const INPUT_BORDER = "rgba(255,255,255,0.18)";
 const MODAL_BG = "rgba(20,22,22,0.97)";
 
-type ForgotStep = "email" | "password";
 
 export default function LoginScreen() {
   const insets = useSafeAreaInsets();
-  const { login, loginWithSSO, resetPassword } = useAuth();
+  const { login, loginWithSSO, sendPasswordResetEmail } = useAuth();
   const { skin } = useTheme();
   const signInWithGoogle = useGoogleAuth();
   const signInWithApple = useAppleAuth();
@@ -47,64 +46,36 @@ export default function LoginScreen() {
 
   // Forgot password modal state
   const [forgotVisible, setForgotVisible] = useState(false);
-  const [forgotStep, setForgotStep] = useState<ForgotStep>("email");
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotError, setForgotError] = useState<string | null>(null);
   const [forgotLoading, setForgotLoading] = useState(false);
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   const [forgotDone, setForgotDone] = useState(false);
 
   const openForgot = () => {
-    setForgotStep("email");
     setForgotEmail("");
     setForgotError(null);
-    setNewPassword("");
-    setConfirmPassword("");
     setForgotDone(false);
     setForgotVisible(true);
   };
 
   const closeForgot = () => setForgotVisible(false);
 
-  const handleForgotEmailNext = async () => {
+  const handleForgotEmailSubmit = async () => {
     const trimmed = forgotEmail.trim();
     if (!trimmed) {
       setForgotError("Please enter your email address.");
       return;
     }
-    setForgotLoading(true);
-    setForgotError(null);
-    // Small delay to give a sense of verification
-    await new Promise((r) => setTimeout(r, 400));
-    setForgotLoading(false);
-    setForgotStep("password");
-  };
-
-  const handleForgotReset = async () => {
-    if (!newPassword) {
-      setForgotError("Please enter a new password.");
-      return;
-    }
-    if (newPassword.length < 6) {
-      setForgotError("Password must be at least 6 characters.");
-      return;
-    }
-    if (newPassword !== confirmPassword) {
-      setForgotError("Passwords do not match.");
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(trimmed)) {
+      setForgotError("Please enter a valid email address.");
       return;
     }
     setForgotLoading(true);
     setForgotError(null);
-    const result = await resetPassword(forgotEmail.trim(), newPassword);
+    await sendPasswordResetEmail(trimmed);
     setForgotLoading(false);
-    if (!result.success) {
-      setForgotError(result.error ?? "Something went wrong.");
-    } else {
-      setForgotDone(true);
-    }
+    setForgotDone(true);
   };
 
   const handleLogin = async () => {
@@ -316,7 +287,7 @@ export default function LoginScreen() {
             {/* Header */}
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>
-                {forgotDone ? "Password reset" : forgotStep === "email" ? "Reset password" : "New password"}
+                {forgotDone ? "Check your inbox" : "Reset password"}
               </Text>
               <TouchableOpacity onPress={closeForgot} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
                 <Feather name="x" size={20} color="rgba(255,255,255,0.6)" />
@@ -324,28 +295,30 @@ export default function LoginScreen() {
             </View>
 
             {forgotDone ? (
-              /* Success state */
+              /* Email sent confirmation */
               <View style={styles.doneWrapper}>
                 <View style={styles.doneIcon}>
-                  <Feather name="check" size={28} color="#4ade80" />
+                  <Feather name="mail" size={28} color="#facc15" />
                 </View>
-                <Text style={styles.doneTitle}>Password updated</Text>
+                <Text style={styles.doneTitle}>Reset link sent</Text>
                 <Text style={styles.doneSubtitle}>
-                  You can now log in with your new password.
+                  If an account exists for{" "}
+                  <Text style={{ color: "#fff", fontFamily: "Inter_600SemiBold" }}>{forgotEmail}</Text>
+                  {", "}you'll receive a password reset link shortly. Click it to choose a new password.
                 </Text>
                 <TouchableOpacity
                   style={[styles.modalPrimaryBtn, { backgroundColor: skin.btnBg }]}
                   onPress={closeForgot}
                   activeOpacity={0.85}
                 >
-                  <Text style={[styles.modalPrimaryBtnText, { color: skin.btnText }]}>Back to Login</Text>
+                  <Text style={[styles.modalPrimaryBtnText, { color: skin.btnText }]}>Done</Text>
                 </TouchableOpacity>
               </View>
-            ) : forgotStep === "email" ? (
-              /* Step 1: email */
+            ) : (
+              /* Email input */
               <View style={styles.modalBody}>
                 <Text style={styles.modalSubtitle}>
-                  Enter the email address for your account.
+                  Enter the email address for your account and we'll send you a secure reset link.
                 </Text>
 
                 <View style={styles.inputWrapper}>
@@ -372,83 +345,15 @@ export default function LoginScreen() {
 
                 <TouchableOpacity
                   style={[styles.modalPrimaryBtn, { backgroundColor: skin.btnBg }]}
-                  onPress={handleForgotEmailNext}
+                  onPress={handleForgotEmailSubmit}
                   disabled={forgotLoading}
                   activeOpacity={0.85}
                 >
                   {forgotLoading ? (
                     <ActivityIndicator color={skin.btnText} />
                   ) : (
-                    <Text style={[styles.modalPrimaryBtnText, { color: skin.btnText }]}>Continue</Text>
+                    <Text style={[styles.modalPrimaryBtnText, { color: skin.btnText }]}>Send Reset Link</Text>
                   )}
-                </TouchableOpacity>
-              </View>
-            ) : (
-              /* Step 2: new password */
-              <View style={styles.modalBody}>
-                <Text style={styles.modalSubtitle}>
-                  Choose a new password for{"\n"}
-                  <Text style={{ color: "#fff", fontFamily: "Inter_600SemiBold" }}>{forgotEmail}</Text>
-                </Text>
-
-                <View style={styles.inputWrapper}>
-                  <Feather name="lock" size={18} color="rgba(255,255,255,0.55)" style={styles.inputIcon} />
-                  <TextInput
-                    style={[styles.input, { flex: 1 }]}
-                    placeholder="New password"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
-                    value={newPassword}
-                    onChangeText={(t) => { setNewPassword(t); setForgotError(null); }}
-                    secureTextEntry={!showNew}
-                    autoFocus
-                  />
-                  <TouchableOpacity onPress={() => setShowNew(!showNew)} style={styles.eyeBtn}>
-                    <Feather name={showNew ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.55)" />
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.inputWrapper}>
-                  <Feather name="lock" size={18} color="rgba(255,255,255,0.55)" style={styles.inputIcon} />
-                  <TextInput
-                    style={[styles.input, { flex: 1 }]}
-                    placeholder="Confirm new password"
-                    placeholderTextColor="rgba(255,255,255,0.35)"
-                    value={confirmPassword}
-                    onChangeText={(t) => { setConfirmPassword(t); setForgotError(null); }}
-                    secureTextEntry={!showConfirm}
-                  />
-                  <TouchableOpacity onPress={() => setShowConfirm(!showConfirm)} style={styles.eyeBtn}>
-                    <Feather name={showConfirm ? "eye-off" : "eye"} size={18} color="rgba(255,255,255,0.55)" />
-                  </TouchableOpacity>
-                </View>
-
-                {forgotError ? (
-                  <View style={styles.errorBanner}>
-                    <Feather name="alert-circle" size={14} color="#ff6b6b" style={{ marginRight: 6 }} />
-                    <Text style={styles.errorBannerText}>{forgotError}</Text>
-                  </View>
-                ) : null}
-
-                <TouchableOpacity
-                  style={[styles.modalPrimaryBtn, { backgroundColor: skin.btnBg }]}
-                  onPress={handleForgotReset}
-                  disabled={forgotLoading}
-                  activeOpacity={0.85}
-                >
-                  {forgotLoading ? (
-                    <ActivityIndicator color={skin.btnText} />
-                  ) : (
-                    <Text style={[styles.modalPrimaryBtnText, { color: skin.btnText }]}>Reset Password</Text>
-                  )}
-                </TouchableOpacity>
-
-                <TouchableOpacity
-                  onPress={() => { setForgotStep("email"); setForgotError(null); }}
-                  style={styles.backBtn}
-                  activeOpacity={0.7}
-                >
-                  <Feather name="arrow-left" size={14} color="rgba(255,255,255,0.5)" style={{ marginRight: 4 }} />
-                  <Text style={styles.backBtnText}>Change email</Text>
                 </TouchableOpacity>
               </View>
             )}

@@ -43,6 +43,7 @@ function RootLayoutNav() {
       <Stack.Screen name="confirm-email" />
       <Stack.Screen name="verify-email-pending" />
       <Stack.Screen name="verify-email" />
+      <Stack.Screen name="reset-password" />
       <Stack.Screen name="auth-callback" />
     </Stack>
   );
