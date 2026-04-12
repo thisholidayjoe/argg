@@ -292,6 +292,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_600SemiBold",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+    textAlign: "center",
   },
   viewLogBtn: {
     flex: 1,
@@ -310,5 +311,6 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+    textAlign: "center",
   },
 });

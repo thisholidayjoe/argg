@@ -212,7 +212,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "rgba(255,255,255,0.2)",
   },
-  backBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.8, textTransform: "uppercase" },
+  backBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "rgba(255,255,255,0.8)", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
   logBtn: {
     flex: 1,
     flexDirection: "row",
@@ -225,5 +225,5 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   logBtnDisabled: { opacity: 0.5 },
-  logBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase" },
+  logBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
 });

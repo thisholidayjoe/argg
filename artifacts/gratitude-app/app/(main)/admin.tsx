@@ -439,7 +439,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   addBtnDisabled: { opacity: 0.5 },
-  addBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase" },
+  addBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
   sectionTitle: { fontSize: 16, fontFamily: "Inter_700Bold", color: "#1a1006", marginBottom: 4 },
   quoteCard: {
     backgroundColor: "#ffffff",
@@ -494,5 +494,5 @@ const styles = StyleSheet.create({
   accessDenied: { flex: 1, alignItems: "center", justifyContent: "center", gap: 12, backgroundColor: "#faf7f2" },
   deniedText: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#3a2e1a" },
   backBtn: { backgroundColor: "#8B6914", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
-  backBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase" },
+  backBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
 });

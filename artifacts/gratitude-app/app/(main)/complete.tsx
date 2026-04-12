@@ -221,6 +221,7 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.8)",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+    textAlign: "center",
   },
   moodLabelSelected: { color: "#f0c060" },
   moodConfirm: {
@@ -237,5 +238,5 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  doneBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 1, textTransform: "uppercase" },
+  doneBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 1, textTransform: "uppercase", textAlign: "center" },
 });

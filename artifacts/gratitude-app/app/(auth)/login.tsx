@@ -266,6 +266,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     letterSpacing: 1,
     textTransform: "uppercase",
+    textAlign: "center",
   },
   dividerRow: {
     flexDirection: "row",
@@ -301,6 +302,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     letterSpacing: 0.8,
     textTransform: "uppercase",
+    textAlign: "center",
   },
   switchBtn: {
     alignItems: "center",

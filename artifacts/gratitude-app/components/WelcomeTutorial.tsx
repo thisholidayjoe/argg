@@ -283,6 +283,7 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     letterSpacing: 1,
     textTransform: "uppercase",
+    textAlign: "center",
   },
   skipBtn: {
     paddingVertical: 4,
@@ -293,5 +294,6 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.4)",
     letterSpacing: 1,
     textTransform: "uppercase",
+    textAlign: "center",
   },
 });
