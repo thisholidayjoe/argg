@@ -11,9 +11,9 @@ import {
   StyleSheet,
   TextInput,
   Platform,
-  Alert,
   ScrollView,
   ActivityIndicator,
+  Modal,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -31,6 +31,13 @@ export default function ProfileScreen() {
   const [newEmail, setNewEmail] = useState("");
   const [sendingEmailChange, setSendingEmailChange] = useState(false);
   const [emailChangeSent, setEmailChangeSent] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+
+  const showToast = (msg: string, type: "success" | "error" = "success") => {
+    setToast({ msg, type });
+    setTimeout(() => setToast(null), 3000);
+  };
 
   const handleUpdateUsername = async () => {
     if (!newUsername.trim() || newUsername.trim() === user?.username) return;
@@ -39,19 +46,19 @@ export default function ProfileScreen() {
     setSavingUsername(false);
     if (result.success) {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      Alert.alert("Updated", "Your username has been updated.");
+      showToast("Username updated successfully.", "success");
     } else {
-      Alert.alert("Error", result.error || "Failed to update username.");
+      showToast(result.error || "Failed to update username.", "error");
     }
   };
 
   const handleUpdatePassword = async () => {
     if (!currentPassword || !newPassword) {
-      Alert.alert("Missing fields", "Please enter both your current and new password.");
+      showToast("Please enter both your current and new password.", "error");
       return;
     }
     if (newPassword.length < 8) {
-      Alert.alert("Weak password", "New password must be at least 8 characters.");
+      showToast("New password must be at least 8 characters.", "error");
       return;
     }
     setSavingPassword(true);
@@ -61,20 +68,20 @@ export default function ProfileScreen() {
       await Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setCurrentPassword("");
       setNewPassword("");
-      Alert.alert("Updated", "Your password has been updated.");
+      showToast("Password updated successfully.", "success");
     } else {
-      Alert.alert("Error", result.error || "Failed to update password.");
+      showToast(result.error || "Failed to update password.", "error");
     }
   };
 
   const handleEmailChangeRequest = async () => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!newEmail.trim() || !emailRegex.test(newEmail.trim())) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+      showToast("Please enter a valid email address.", "error");
       return;
     }
     if (newEmail.trim().toLowerCase() === user?.email.toLowerCase()) {
-      Alert.alert("Same email", "The new email must be different from your current one.");
+      showToast("The new email must be different from your current one.", "error");
       return;
     }
     setSendingEmailChange(true);
@@ -85,20 +92,18 @@ export default function ProfileScreen() {
       setEmailChangeSent(true);
       setNewEmail("");
     } else {
-      Alert.alert("Error", result.error || "Failed to send confirmation email.");
+      showToast(result.error || "Failed to send confirmation email.", "error");
     }
   };
 
   const handleLogout = () => {
-    Alert.alert("Log out", "Are you sure you want to log out?", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Log out", style: "destructive", onPress: async () => {
-          await logout();
-          router.replace("/(auth)/login");
-        },
-      },
-    ]);
+    setShowLogoutModal(true);
+  };
+
+  const confirmLogout = async () => {
+    setShowLogoutModal(false);
+    await logout();
+    router.replace("/(auth)/login");
   };
 
   if (!user) return null;
@@ -278,6 +283,31 @@ export default function ProfileScreen() {
           <Text style={styles.logoutBtnText} numberOfLines={1}>Log Out</Text>
         </TouchableOpacity>
       </ScrollView>
+
+      {toast && (
+        <View style={[styles.toastBanner, toast.type === "error" ? styles.toastError : styles.toastSuccess]}>
+          <Feather name={toast.type === "error" ? "alert-circle" : "check-circle"} size={16} color={toast.type === "error" ? "#c0392b" : "#15803d"} />
+          <Text style={[styles.toastText, { color: toast.type === "error" ? "#c0392b" : "#15803d" }]}>{toast.msg}</Text>
+        </View>
+      )}
+
+      <Modal transparent visible={showLogoutModal} animationType="fade" onRequestClose={() => setShowLogoutModal(false)}>
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalCard}>
+            <Feather name="log-out" size={28} color="#c0392b" style={{ alignSelf: "center" }} />
+            <Text style={styles.modalTitle}>Log out?</Text>
+            <Text style={styles.modalBody}>You'll need to log back in to access your gratitude journal.</Text>
+            <View style={styles.modalButtons}>
+              <TouchableOpacity style={styles.modalCancelBtn} onPress={() => setShowLogoutModal(false)} activeOpacity={0.8}>
+                <Text style={styles.modalCancelText} numberOfLines={1}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.modalConfirmBtn} onPress={confirmLogout} activeOpacity={0.8}>
+                <Text style={styles.modalConfirmText} numberOfLines={1}>Log Out</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -379,4 +409,53 @@ const styles = StyleSheet.create({
     borderColor: "#fca5a5",
   },
   logoutBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#c0392b", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
+  toastBanner: {
+    position: "absolute",
+    bottom: 100,
+    left: 20,
+    right: 20,
+    borderRadius: 14,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderWidth: 1,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+  },
+  toastSuccess: { backgroundColor: "#f0fdf4", borderColor: "#86efac" },
+  toastError: { backgroundColor: "#fff5f5", borderColor: "#fca5a5" },
+  toastText: { fontSize: 13, fontFamily: "Inter_500Medium", flex: 1, lineHeight: 18 },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 32,
+  },
+  modalCard: {
+    backgroundColor: "#faf7f2",
+    borderRadius: 24,
+    padding: 28,
+    width: "100%",
+    gap: 12,
+    borderWidth: 1,
+    borderColor: "#e8e0d0",
+  },
+  modalTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#1a1006", textAlign: "center" },
+  modalBody: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#7a6a50", textAlign: "center", lineHeight: 20 },
+  modalButtons: { flexDirection: "row", gap: 12, marginTop: 8 },
+  modalCancelBtn: {
+    flex: 1, paddingVertical: 14, borderRadius: 14,
+    backgroundColor: "#f0ebe0", borderWidth: 1, borderColor: "#e8e0d0",
+    alignItems: "center", justifyContent: "center",
+  },
+  modalCancelText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#3a2e1a", letterSpacing: 0.8, textTransform: "uppercase" },
+  modalConfirmBtn: {
+    flex: 1, paddingVertical: 14, borderRadius: 14,
+    backgroundColor: "#c0392b", alignItems: "center", justifyContent: "center",
+  },
+  modalConfirmText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#ffffff", letterSpacing: 0.8, textTransform: "uppercase" },
 });
