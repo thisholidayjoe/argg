@@ -35,7 +35,7 @@ export type SignupData = {
   username: string;
   password: string;
   consentEmail: boolean;
-  consentSms: boolean;
+  consentSms?: boolean;
   _skipVerification?: boolean;
 };
 

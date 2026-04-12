@@ -2,7 +2,7 @@ import { useAuth, SignupData } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { useGoogleAuth } from "@/hooks/useGoogleAuth";
 import { useAppleAuth } from "@/hooks/useAppleAuth";
-import { Feather } from "@expo/vector-icons";
+import { Feather, AntDesign } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
@@ -13,7 +13,6 @@ import {
   StyleSheet,
   Platform,
   ScrollView,
-  Alert,
   ActivityIndicator,
   Image,
 } from "react-native";
@@ -30,38 +29,36 @@ export default function SignupScreen() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [consentEmail, setConsentEmail] = useState(false);
-  const [consentSms, setConsentSms] = useState(false);
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState<"google" | "apple" | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
 
   const handleSignup = async () => {
+    setFormError(null);
     if (!email.trim() || !username.trim() || !password.trim()) {
-      Alert.alert("Missing fields", "Please fill in all required fields.");
-      return;
-    }
-    if (!consentEmail && !consentSms) {
-      Alert.alert(
-        "Consent required",
-        "Under GDPR and CCPA, you must consent to at least one communication method to create an account."
-      );
-      return;
-    }
-    if (password.length < 8) {
-      Alert.alert("Weak password", "Password must be at least 8 characters.");
+      setFormError("Please fill in all required fields.");
       return;
     }
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(email)) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+      setFormError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 8) {
+      setFormError("Password must be at least 8 characters.");
+      return;
+    }
+    if (!consentEmail) {
+      setFormError("You must consent to email communications to create an account (GDPR / CCPA requirement).");
       return;
     }
 
     setLoading(true);
-    const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail, consentSms };
+    const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail };
     const result = await signup(data);
     if (!result.success) {
       setLoading(false);
-      Alert.alert("Signup failed", result.error || "Something went wrong.");
+      setFormError(result.error || "Something went wrong. Please try again.");
       return;
     }
     await sendVerificationEmail(result.userId!, email.trim());
@@ -73,38 +70,40 @@ export default function SignupScreen() {
   };
 
   const handleGoogleSSO = async () => {
+    setFormError(null);
     setSsoLoading("google");
     const ssoResult = await signInWithGoogle();
     if (!ssoResult.success) {
       setSsoLoading(null);
       if (!ssoResult.cancelled) {
-        Alert.alert("Google Sign-In failed", ssoResult.error);
+        setFormError(ssoResult.error || "Google sign-in failed.");
       }
       return;
     }
     const result = await loginWithSSO("google", ssoResult.email, ssoResult.name ?? undefined);
     setSsoLoading(null);
     if (!result.success) {
-      Alert.alert("Sign-in failed", result.error || "Something went wrong.");
+      setFormError(result.error || "Something went wrong.");
     } else {
       router.replace("/(main)/(tabs)/home");
     }
   };
 
   const handleAppleSSO = async () => {
+    setFormError(null);
     setSsoLoading("apple");
     const appleResult = await signInWithApple();
     if (!appleResult.success) {
       setSsoLoading(null);
       if (!appleResult.cancelled) {
-        Alert.alert("Apple Sign-In", appleResult.error);
+        setFormError(appleResult.error || "Apple sign-in failed.");
       }
       return;
     }
     const result = await loginWithSSO("apple", appleResult.email, appleResult.name ?? undefined);
     setSsoLoading(null);
     if (!result.success) {
-      Alert.alert("Sign-in failed", result.error || "Something went wrong.");
+      setFormError(result.error || "Something went wrong.");
     } else {
       router.replace("/(main)/(tabs)/home");
     }
@@ -138,17 +137,17 @@ export default function SignupScreen() {
 
         <View style={styles.inputWrapper}>
           <Feather name="mail" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput style={styles.input} placeholder="Email address *" placeholderTextColor="#b0a080" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
+          <TextInput style={styles.input} placeholder="Email address *" placeholderTextColor="#b0a080" value={email} onChangeText={(t) => { setEmail(t); setFormError(null); }} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
         </View>
 
         <View style={styles.inputWrapper}>
           <Feather name="user" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput style={styles.input} placeholder="Username *" placeholderTextColor="#b0a080" value={username} onChangeText={setUsername} autoCapitalize="none" autoComplete="username" />
+          <TextInput style={styles.input} placeholder="Username *" placeholderTextColor="#b0a080" value={username} onChangeText={(t) => { setUsername(t); setFormError(null); }} autoCapitalize="none" autoComplete="username" />
         </View>
 
         <View style={styles.inputWrapper}>
           <Feather name="lock" size={18} color="#7a6a50" style={styles.inputIcon} />
-          <TextInput style={[styles.input, { flex: 1 }]} placeholder="Password (min. 8 chars) *" placeholderTextColor="#b0a080" value={password} onChangeText={setPassword} secureTextEntry={!showPassword} autoComplete="new-password" />
+          <TextInput style={[styles.input, { flex: 1 }]} placeholder="Password (min. 8 chars) *" placeholderTextColor="#b0a080" value={password} onChangeText={(t) => { setPassword(t); setFormError(null); }} secureTextEntry={!showPassword} autoComplete="new-password" />
           <TouchableOpacity onPress={() => setShowPassword(!showPassword)} style={styles.eyeBtn}>
             <Feather name={showPassword ? "eye-off" : "eye"} size={18} color="#7a6a50" />
           </TouchableOpacity>
@@ -161,21 +160,23 @@ export default function SignupScreen() {
           </Text>
           <Checkbox
             value={consentEmail}
-            onToggle={() => setConsentEmail(!consentEmail)}
+            onToggle={() => { setConsentEmail(!consentEmail); setFormError(null); }}
             label="I consent to receiving emails from ARGG (updates, reminders, newsletters)"
-          />
-          <Checkbox
-            value={consentSms}
-            onToggle={() => setConsentSms(!consentSms)}
-            label="I consent to receiving SMS text messages from ARGG (reminders and notifications)"
           />
           <Text style={styles.consentFooter}>
             Your personal data is processed in accordance with our Privacy Policy. You have the right to access, rectify, or delete your data at any time.
           </Text>
         </View>
 
-        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: skin.btnBg }]} onPress={handleSignup} disabled={loading} activeOpacity={0.85}>
-          {loading ? <ActivityIndicator color={skin.btnText} /> : <Text style={[styles.primaryBtnText, { color: skin.btnText }]} numberOfLines={1}>Create Account</Text>}
+        {formError ? (
+          <View style={styles.errorBanner}>
+            <Feather name="alert-circle" size={14} color="#c0392b" style={{ marginRight: 8 }} />
+            <Text style={styles.errorText}>{formError}</Text>
+          </View>
+        ) : null}
+
+        <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: skin.btnBg }]} onPress={handleSignup} disabled={loading || ssoLoading !== null} activeOpacity={0.85}>
+          {loading ? <ActivityIndicator color={skin.btnText} /> : <Text style={[styles.primaryBtnText, { color: skin.btnText }]}>Create Account</Text>}
         </TouchableOpacity>
 
         <View style={styles.dividerRow}>
@@ -184,12 +185,27 @@ export default function SignupScreen() {
           <View style={styles.dividerLine} />
         </View>
 
-        <View style={styles.ssoRow}>
-          <TouchableOpacity style={styles.ssoBtn} onPress={handleGoogleSSO} disabled={ssoLoading !== null} activeOpacity={0.8}>
-            {ssoLoading === "google" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="globe" size={20} color="#DB4437" /><Text style={styles.ssoBtnText} numberOfLines={1}>Google</Text></>}
+        <View style={styles.ssoStack}>
+          <TouchableOpacity style={styles.ssoBtn} onPress={handleGoogleSSO} disabled={loading || ssoLoading !== null} activeOpacity={0.8}>
+            {ssoLoading === "google" ? (
+              <ActivityIndicator color="#8B6914" size="small" />
+            ) : (
+              <>
+                <AntDesign name="google" size={20} color="#DB4437" />
+                <Text style={styles.ssoBtnText}>Continue with Google</Text>
+              </>
+            )}
           </TouchableOpacity>
-          <TouchableOpacity style={styles.ssoBtn} onPress={handleAppleSSO} disabled={ssoLoading !== null} activeOpacity={0.8}>
-            {ssoLoading === "apple" ? <ActivityIndicator color="#8B6914" size="small" /> : <><Feather name="smartphone" size={20} color="#1a1006" /><Text style={styles.ssoBtnText} numberOfLines={1}>Apple</Text></>}
+
+          <TouchableOpacity style={styles.ssoBtn} onPress={handleAppleSSO} disabled={loading || ssoLoading !== null} activeOpacity={0.8}>
+            {ssoLoading === "apple" ? (
+              <ActivityIndicator color="#8B6914" size="small" />
+            ) : (
+              <>
+                <AntDesign name="apple1" size={20} color="#1a1006" />
+                <Text style={styles.ssoBtnText}>Continue with Apple</Text>
+              </>
+            )}
           </TouchableOpacity>
         </View>
 
@@ -205,7 +221,6 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: "#faf7f2" },
   content: { paddingHorizontal: 28 },
   header: { alignItems: "center", marginBottom: 28 },
-  logo: { width: 64, height: 64, borderRadius: 18, marginBottom: 10 },
   arggLogo: { width: 220, height: 88, marginTop: 4 },
   form: { gap: 14 },
   title: { fontSize: 24, fontFamily: "Inter_700Bold", color: "#1a1006" },
@@ -240,25 +255,41 @@ const styles = StyleSheet.create({
     height: 20,
     borderRadius: 6,
     borderWidth: 2,
-    borderColor: "#8B6914",
     alignItems: "center",
     justifyContent: "center",
     marginTop: 1,
     flexShrink: 0,
   },
-  checkboxChecked: { backgroundColor: "#8B6914" },
   checkLabel: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#3a2e1a", lineHeight: 19 },
-  primaryBtn: { backgroundColor: "#8B6914", borderRadius: 14, height: 52, alignItems: "center", justifyContent: "center", marginTop: 4 },
-  primaryBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 1, textTransform: "uppercase", textAlign: "center" },
+  errorBanner: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    backgroundColor: "#fff5f5",
+    borderRadius: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "#fca5a5",
+  },
+  errorText: { flex: 1, fontSize: 13, fontFamily: "Inter_400Regular", color: "#c0392b", lineHeight: 18 },
+  primaryBtn: { borderRadius: 14, height: 52, alignItems: "center", justifyContent: "center", marginTop: 4 },
+  primaryBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", letterSpacing: 1, textTransform: "uppercase" },
   dividerRow: { flexDirection: "row", alignItems: "center", gap: 12, marginVertical: 4 },
   dividerLine: { flex: 1, height: 1, backgroundColor: "#d4c8b0" },
   dividerText: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50" },
-  ssoRow: { flexDirection: "row", gap: 12 },
+  ssoStack: { gap: 12 },
   ssoBtn: {
-    flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8,
-    backgroundColor: "#f4efe6", borderRadius: 14, borderWidth: 1, borderColor: "#d4c8b0", height: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    backgroundColor: "#f4efe6",
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "#d4c8b0",
+    height: 52,
   },
-  ssoBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#1a1006", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
+  ssoBtnText: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#1a1006", letterSpacing: 0.4 },
   switchBtn: { alignItems: "center", marginTop: 8 },
   switchText: { fontSize: 14, fontFamily: "Inter_400Regular", color: "#7a6a50" },
   switchLink: { color: "#8B6914", fontFamily: "Inter_600SemiBold" },
