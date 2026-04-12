@@ -8,6 +8,7 @@ import React, { useRef, useState, useEffect } from "react";
 import {
   View,
   Text,
+  Image,
   TouchableOpacity,
   StyleSheet,
   ImageBackground,
@@ -98,9 +99,11 @@ export default function HomeScreen() {
       <GradientOverlay />
 
       <View style={[styles.topBar, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 8) }]}>
-        <View style={{ width: 40 }} />
-        <Text style={styles.arggTitle}>ARGG</Text>
-        <View style={{ width: 40 }} />
+        <Image
+          source={require("@/assets/images/argg-logo-white.png")}
+          style={styles.logoImage}
+          resizeMode="contain"
+        />
       </View>
 
       <ScrollView
@@ -147,21 +150,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   bg: { flex: 1 },
   topBar: {
-    flexDirection: "row",
-    justifyContent: "space-between",
     alignItems: "center",
     paddingHorizontal: 20,
     paddingBottom: 12,
     zIndex: 10,
   },
-  arggTitle: {
-    fontSize: 22,
-    fontFamily: "Inter_700Bold",
-    color: "#ffffff",
-    letterSpacing: 6,
-    textShadowColor: "rgba(0,0,0,0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 8,
+  logoImage: {
+    width: 220,
+    height: 103,
   },
   content: {
     flex: 1,
