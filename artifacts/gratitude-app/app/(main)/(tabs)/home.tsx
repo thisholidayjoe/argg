@@ -25,6 +25,7 @@ const LOCAL_BACKGROUNDS = [
   require("@/assets/images/daily_bg_1.png"),
   require("@/assets/images/daily_bg_2.png"),
   require("@/assets/images/daily_bg_3.png"),
+  require("@/assets/images/daily_bg_4.png"),
 ];
 
 const CATEGORIES = [

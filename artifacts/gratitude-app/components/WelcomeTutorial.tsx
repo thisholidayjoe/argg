@@ -10,11 +10,20 @@ import {
   Modal,
   Platform,
   Linking,
+  ImageBackground,
+  ImageSourcePropType,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image } from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
 
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+
+const PANEL_BG: ImageSourcePropType[] = [
+  require("@/assets/images/daily_bg_1.png"),
+  require("@/assets/images/daily_bg_2.png"),
+  require("@/assets/images/daily_bg_3.png"),
+];
 
 const PANELS = [
   {
@@ -68,8 +77,16 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
     }
   ).current;
 
-  const renderPanel = ({ item }: { item: typeof PANELS[number] }) => (
-    <View style={styles.panel}>
+  const renderPanel = ({ item, index }: { item: typeof PANELS[number]; index: number }) => (
+    <ImageBackground
+      source={PANEL_BG[index % PANEL_BG.length]}
+      style={styles.panel}
+      resizeMode="cover"
+    >
+      <LinearGradient
+        colors={["rgba(0,0,0,0.35)", "rgba(0,0,0,0.6)", "rgba(0,0,0,0.72)"]}
+        style={StyleSheet.absoluteFill}
+      />
       <View style={styles.card}>
         <Image
           source={require("@/assets/images/argg-logo-white.png")}
@@ -93,8 +110,10 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
           </TouchableOpacity>
         )}
       </View>
-    </View>
+    </ImageBackground>
   );
+
+  const footerHeight = insets.bottom + (Platform.OS === "web" ? 28 : 12) + 140;
 
   return (
     <Modal
@@ -119,6 +138,7 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
             offset: SCREEN_WIDTH * index,
             index,
           })}
+          style={{ flex: 1 }}
         />
 
         <View
@@ -178,6 +198,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 20,
     maxWidth: 380,
+    width: "100%",
   },
   logo: {
     width: 180,
@@ -190,13 +211,19 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     textAlign: "center",
     lineHeight: 32,
+    textShadowColor: "rgba(0,0,0,0.6)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 8,
   },
   body: {
     fontSize: 17,
     fontFamily: "Inter_400Regular",
-    color: "rgba(255,255,255,0.82)",
+    color: "rgba(255,255,255,0.9)",
     textAlign: "center",
     lineHeight: 26,
+    textShadowColor: "rgba(0,0,0,0.5)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 6,
   },
   bodyAlone: {
     fontSize: 20,
@@ -213,7 +240,7 @@ const styles = StyleSheet.create({
   link: {
     fontSize: 14,
     fontFamily: "Inter_500Medium",
-    color: "rgba(255,255,255,0.65)",
+    color: "rgba(255,255,255,0.75)",
     textDecorationLine: "underline",
   },
   footer: {
@@ -221,6 +248,7 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     gap: 14,
     alignItems: "center",
+    backgroundColor: "#0d0d0d",
   },
   dots: {
     flexDirection: "row",

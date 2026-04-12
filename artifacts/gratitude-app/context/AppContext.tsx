@@ -60,7 +60,7 @@ function getDailyBgIndex(): number {
     hash = (hash << 5) - hash + today.charCodeAt(i);
     hash |= 0;
   }
-  return Math.abs(hash) % 3;
+  return Math.abs(hash) % 4;
 }
 
 export function AppProvider({ children, userId }: { children: React.ReactNode; userId: string }) {

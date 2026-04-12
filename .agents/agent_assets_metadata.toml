@@ -4,25 +4,31 @@ uploads = []
 id = "60w2NHf5-r_J0yNiT8l4E"
 uri = "file://artifacts/gratitude-app/assets/images/daily_bg_1.png"
 type = "image"
-title = "cinque terre ansel adams bw"
+title = "snowcapped mountains"
 
 [[generated]]
 id = "U5Pkq4VPH88GkVAzFU6WP"
 uri = "file://artifacts/gratitude-app/assets/images/daily_bg_2.png"
 type = "image"
-title = "generated_image"
+title = "italian riviera balcony"
 
 [[generated]]
 id = "AaLtAqS8h_5ixoO9m8l0Y"
 uri = "file://artifacts/gratitude-app/assets/images/daily_bg_3.png"
 type = "image"
-title = "generated_image"
+title = "horses utah plains"
 
 [[generated]]
 id = "8VIxqKbXhz-N1Lkm9231U"
 uri = "file://artifacts/gratitude-app/assets/images/icon.png"
 type = "image"
 title = "generated_image"
+
+[[generated]]
+id = "5kKisA7HJiU7tNUf05Pe_"
+uri = "file://artifacts/gratitude-app/assets/images/daily_bg_4.png"
+type = "image"
+title = "mediterranean olive tree"
 
 [[outputs]]
 id = "CP0IRdIUIlsp9UhRICCs0"
