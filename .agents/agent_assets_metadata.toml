@@ -1,11 +1,10 @@
 uploads = []
-outputs = []
 
 [[generated]]
 id = "60w2NHf5-r_J0yNiT8l4E"
 uri = "file://artifacts/gratitude-app/assets/images/daily_bg_1.png"
 type = "image"
-title = "generated_image"
+title = "cinque terre ansel adams bw"
 
 [[generated]]
 id = "U5Pkq4VPH88GkVAzFU6WP"
@@ -24,3 +23,21 @@ id = "8VIxqKbXhz-N1Lkm9231U"
 uri = "file://artifacts/gratitude-app/assets/images/icon.png"
 type = "image"
 title = "generated_image"
+
+[[outputs]]
+id = "CP0IRdIUIlsp9UhRICCs0"
+uri = "file://attached_assets/stock_images/cinque_terre_bw_1.jpg"
+type = "image"
+title = "Cinque Terre black and white high contrast dramatic coastal village Italy monochrome"
+
+[[outputs]]
+id = "MlkZ_7WgfbzhrJ2j41hXn"
+uri = "file://attached_assets/stock_images/cinque_terre_bw_2.jpg"
+type = "image"
+title = "Cinque Terre black and white high contrast dramatic coastal village Italy monochrome"
+
+[[outputs]]
+id = "zblv92mPONksAcPqbOHJF"
+uri = "file://attached_assets/stock_images/cinque_terre_bw_3.jpg"
+type = "image"
+title = "Cinque Terre black and white high contrast dramatic coastal village Italy monochrome"
