@@ -59,13 +59,14 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
     // the PKCE exchange and writes the result to localStorage. We poll here.
     if (Platform.OS === "web") {
       const { verifier, challenge } = await generatePKCE();
-      const state =
-        Math.random().toString(36).slice(2) +
-        Math.random().toString(36).slice(2);
 
-      // Stash PKCE data and mode flag for auth-callback to read
+      // Encode the verifier + redirectUri inside the state so auth-callback
+      // can recover them from the URL itself — no localStorage dependency.
+      const statePayload = btoa(JSON.stringify({ v: verifier, r: redirectUri }))
+        .replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+
+      // Also stash in localStorage as fallback (works when storage is shared)
       localStorage.setItem("google_pkce_verifier", verifier);
-      localStorage.setItem("google_pkce_state", state);
       localStorage.setItem("google_pkce_redirect_uri", redirectUri);
       localStorage.setItem("google_auth_mode", "popup");
       localStorage.removeItem("google_auth_result");
@@ -75,7 +76,7 @@ export function useGoogleAuth(): () => Promise<SSOResult> {
         redirect_uri: redirectUri,
         response_type: "code",
         scope: "openid email profile",
-        state,
+        state: statePayload,
         code_challenge: challenge,
         code_challenge_method: "S256",
         access_type: "online",

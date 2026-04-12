@@ -47,10 +47,27 @@ export default function AuthCallback() {
       }
 
       // ── Read PKCE data ─────────────────────────────────────────────────────
-      const storedState = localStorage.getItem("google_pkce_state");
-      const codeVerifier = localStorage.getItem("google_pkce_verifier");
-      const redirectUri = localStorage.getItem("google_pkce_redirect_uri");
-      const isPopup = localStorage.getItem("google_auth_mode") === "popup";
+      // Primary: decode verifier + redirectUri from the state param (URL-based,
+      // works regardless of localStorage isolation across popup/iframe contexts).
+      let codeVerifier: string | null = null;
+      let redirectUri: string | null = null;
+
+      if (state) {
+        try {
+          const padded = state.replace(/-/g, "+").replace(/_/g, "/");
+          const padLen = padded.length % 4;
+          const decoded = JSON.parse(atob(padded + (padLen ? "=".repeat(4 - padLen) : "")));
+          codeVerifier = decoded.v ?? null;
+          redirectUri = decoded.r ?? null;
+        } catch { /* fall through to localStorage */ }
+      }
+
+      // Fallback: localStorage (works when storage is shared between popup and parent)
+      if (!codeVerifier) codeVerifier = localStorage.getItem("google_pkce_verifier");
+      if (!redirectUri) redirectUri = localStorage.getItem("google_pkce_redirect_uri");
+
+      const isPopup =
+        window.opener != null || localStorage.getItem("google_auth_mode") === "popup";
 
       const fail = (msg: string) => {
         const result = { success: false, error: msg };
@@ -63,10 +80,6 @@ export default function AuthCallback() {
         }
       };
 
-      if (state !== storedState) {
-        fail("Security check failed (state mismatch). Please try again.");
-        return;
-      }
       if (!codeVerifier || !redirectUri) {
         fail("Sign-in session expired. Please try again.");
         return;
