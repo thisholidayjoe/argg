@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "id": "1776035232821iifum1a9y",
+    "email": "jfreeman@digitopia.agency",
+    "username": "admin",
+    "password": "19Aloha84$!",
+    "isAdmin": true,
+    "createdAt": "2026-04-12T23:07:12.821Z",
+    "consentEmail": true,
+    "consentSms": false,
+    "emailVerified": true
+  }
+]

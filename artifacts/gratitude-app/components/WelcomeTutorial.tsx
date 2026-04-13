@@ -143,7 +143,8 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
           style={{ flex: 1 }}
         />
 
-        <View
+        <LinearGradient
+          colors={["transparent", "rgba(0,0,0,0.55)"]}
           style={[
             styles.footer,
             {
@@ -178,7 +179,7 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
           <TouchableOpacity onPress={onDone} style={styles.skipBtn}>
             <Text style={styles.skipText} numberOfLines={1}>Skip</Text>
           </TouchableOpacity>
-        </View>
+        </LinearGradient>
       </View>
     </Modal>
   );
@@ -187,11 +188,11 @@ export function WelcomeTutorial({ visible, onDone }: Props) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#0d0d0d",
+    backgroundColor: "#000",
   },
   panel: {
     width: SCREEN_WIDTH,
-    flex: 1,
+    height: SCREEN_HEIGHT,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 28,
@@ -246,11 +247,15 @@ const styles = StyleSheet.create({
     textDecorationLine: "underline",
   },
   footer: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
     paddingHorizontal: 28,
-    paddingTop: 16,
+    paddingTop: 24,
     gap: 14,
     alignItems: "center",
-    backgroundColor: "#0d0d0d",
+    backgroundColor: "transparent",
   },
   dots: {
     flexDirection: "row",
