@@ -2,7 +2,7 @@ import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import { logger } from "../lib/logger";
 import crypto from "crypto";
-import { loadUsers, saveUsers } from "../lib/userStore";
+import { getUserByEmail, updateUser } from "../lib/userStore.js";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -116,11 +116,9 @@ router.get("/email-change/confirm", async (req, res): Promise<void> => {
 
   // Apply email change server-side
   try {
-    const users = loadUsers();
-    const conflict = users.find((u) => u.email.toLowerCase() === newEmail.toLowerCase() && u.id !== userId);
-    if (!conflict) {
-      const updated = users.map((u) => u.id === userId ? { ...u, email: newEmail } : u);
-      saveUsers(updated);
+    const conflict = await getUserByEmail(newEmail);
+    if (!conflict || conflict.id === userId) {
+      await updateUser(userId, { email: newEmail });
     }
     req.log.info({ userId, newEmail }, "Email change confirmed and applied");
   } catch (err) {

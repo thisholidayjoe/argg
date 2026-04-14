@@ -36,26 +36,18 @@ type AppContextType = {
   deleteQuote: (id: string) => Promise<void>;
   getDailyQuote: () => Quote | null;
   refreshEntries: (userId: string) => Promise<void>;
-  refreshQuotes: () => Promise<void>;
+  refreshQuotes: (userId: string) => Promise<void>;
 };
 
 const AppContext = createContext<AppContextType | null>(null);
 
-const ENTRIES_KEY = "argg_entries";
-const QUOTES_KEY = "argg_quotes";
-
-const DEFAULT_QUOTES: Quote[] = [
-  { id: "q1", text: "Gratitude turns what we have into enough.", author: "Anonymous", addedAt: new Date().toISOString() },
-  { id: "q2", text: "The secret of happiness is to count your blessings while others are adding up their troubles.", author: "William Penn", addedAt: new Date().toISOString() },
-  { id: "q3", text: "Joy is the simplest form of gratitude.", author: "Karl Barth", addedAt: new Date().toISOString() },
-  { id: "q4", text: "Enough is a feast.", author: "Buddhist Proverb", addedAt: new Date().toISOString() },
-  { id: "q5", text: "Walk as if you are kissing the Earth with your feet.", author: "Thich Nhat Hanh", addedAt: new Date().toISOString() },
-  { id: "q6", text: "He is a wise man who does not grieve for the things which he has not, but rejoices for those which he has.", author: "Epictetus", addedAt: new Date().toISOString() },
-];
+function getApiBase(): string {
+  const domain = process.env.EXPO_PUBLIC_DOMAIN;
+  if (domain) return `https://${domain}/api`;
+  return "/api";
+}
 
 function getTodayString() {
-  // Use local date parts — toISOString() returns UTC which can be a different
-  // calendar day than the device's local date (e.g. 8 PM EST = next day UTC).
   const now = new Date();
   const y = now.getFullYear();
   const m = String(now.getMonth() + 1).padStart(2, "0");
@@ -73,12 +65,21 @@ function getDailyBgIndex(): number {
   return Math.abs(hash) % 4;
 }
 
+async function apiFetch(path: string, options?: RequestInit) {
+  const base = getApiBase();
+  const res = await fetch(`${base}${path}`, {
+    headers: { "Content-Type": "application/json", ...(options?.headers ?? {}) },
+    ...options,
+  });
+  if (!res.ok) throw new Error(`API error ${res.status}`);
+  return res.json();
+}
+
 export function AppProvider({ children, userId }: { children: React.ReactNode; userId: string }) {
   const [entries, setEntries] = useState<GratitudeEntry[]>([]);
   const [quotes, setQuotes] = useState<Quote[]>([]);
-  // Reactive local date — refreshes every minute so the screen resets at midnight
-  // even when the app is left open overnight.
   const [currentDate, setCurrentDate] = useState(getTodayString);
+
   useEffect(() => {
     const timer = setInterval(() => {
       const newDate = getTodayString();
@@ -86,97 +87,99 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
     }, 60_000);
     return () => clearInterval(timer);
   }, []);
+
   const currentDailyBg = getDailyBgIndex();
 
   const loadEntries = useCallback(async (uid: string) => {
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    if (raw) {
-      const all: GratitudeEntry[] = JSON.parse(raw);
-      setEntries(all.filter((e) => e.userId === uid));
+    try {
+      const data = await apiFetch(`/entries/${uid}`);
+      setEntries(data.entries ?? []);
+    } catch {
+      setEntries([]);
     }
   }, []);
 
-  const loadQuotes = useCallback(async () => {
-    const raw = await AsyncStorage.getItem(QUOTES_KEY);
-    if (raw) {
-      const q: Quote[] = JSON.parse(raw);
-      setQuotes(q.length > 0 ? q : DEFAULT_QUOTES);
-    } else {
-      setQuotes(DEFAULT_QUOTES);
-      await AsyncStorage.setItem(QUOTES_KEY, JSON.stringify(DEFAULT_QUOTES));
+  const loadQuotes = useCallback(async (uid: string) => {
+    try {
+      const data = await apiFetch(`/quotes/${uid}`);
+      const serverQuotes: Quote[] = (data.quotes ?? []).map((q: { id: string; text: string; author: string; addedAt: string }) => ({
+        id: q.id,
+        text: q.text,
+        author: q.author,
+        addedAt: q.addedAt,
+      }));
+      setQuotes(serverQuotes);
+    } catch {
+      setQuotes([]);
     }
   }, []);
 
   useEffect(() => {
     loadEntries(userId);
-    loadQuotes();
+    loadQuotes(userId);
   }, [userId, loadEntries, loadQuotes]);
 
   const todayEntry = entries.find((e) => e.date === currentDate) || null;
 
   const addEntry = useCallback(async (entry: Omit<GratitudeEntry, "id" | "createdAt">) => {
-    const newEntry: GratitudeEntry = {
-      ...entry,
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
-      createdAt: new Date().toISOString(),
-    };
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
-    const updated = [...all, newEntry];
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    const id = Date.now().toString() + Math.random().toString(36).substr(2, 9);
+    const createdAt = new Date().toISOString();
+    const data = await apiFetch("/entries", {
+      method: "POST",
+      body: JSON.stringify({ ...entry, id, createdAt }),
+    });
+    const newEntry: GratitudeEntry = data.entry ?? { ...entry, id, createdAt };
     setEntries((prev) => [...prev, newEntry]);
     return newEntry;
   }, []);
 
   const updateEntryMood = useCallback(async (entryId: string, mood: MoodType) => {
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
-    const updated = all.map((e) => e.id === entryId ? { ...e, mood } : e);
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    await apiFetch(`/entries/${entryId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ mood }),
+    });
     setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, mood } : e));
   }, []);
 
   const updateEntryText = useCallback(async (entryId: string, text: string) => {
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
-    const updated = all.map((e) => e.id === entryId ? { ...e, text } : e);
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    await apiFetch(`/entries/${entryId}`, {
+      method: "PATCH",
+      body: JSON.stringify({ text }),
+    });
     setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, text } : e));
   }, []);
 
   const updateEntry = useCallback(async (entryId: string, fields: { text?: string; reason?: string }) => {
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
-    const updated = all.map((e) => e.id === entryId ? { ...e, ...fields } : e);
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    await apiFetch(`/entries/${entryId}`, {
+      method: "PATCH",
+      body: JSON.stringify(fields),
+    });
     setEntries((prev) => prev.map((e) => e.id === entryId ? { ...e, ...fields } : e));
   }, []);
 
   const deleteEntry = useCallback(async (entryId: string) => {
-    const raw = await AsyncStorage.getItem(ENTRIES_KEY);
-    const all: GratitudeEntry[] = raw ? JSON.parse(raw) : [];
-    const updated = all.filter((e) => e.id !== entryId);
-    await AsyncStorage.setItem(ENTRIES_KEY, JSON.stringify(updated));
+    await apiFetch(`/entries/${entryId}`, { method: "DELETE" });
     setEntries((prev) => prev.filter((e) => e.id !== entryId));
   }, []);
 
   const addQuote = useCallback(async (text: string, author: string) => {
+    const data = await apiFetch("/quotes", {
+      method: "POST",
+      body: JSON.stringify({ userId, text, author }),
+    });
     const newQuote: Quote = {
-      id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+      id: data.quote?.id ?? Date.now().toString(),
       text,
       author,
-      addedAt: new Date().toISOString(),
+      addedAt: data.quote?.addedAt ?? new Date().toISOString(),
     };
-    const updated = [...quotes, newQuote];
-    await AsyncStorage.setItem(QUOTES_KEY, JSON.stringify(updated));
-    setQuotes(updated);
-  }, [quotes]);
+    setQuotes((prev) => [...prev, newQuote]);
+  }, [userId]);
 
   const deleteQuote = useCallback(async (id: string) => {
-    const updated = quotes.filter((q) => q.id !== id);
-    await AsyncStorage.setItem(QUOTES_KEY, JSON.stringify(updated));
-    setQuotes(updated);
-  }, [quotes]);
+    await apiFetch(`/quotes/${id}`, { method: "DELETE" });
+    setQuotes((prev) => prev.filter((q) => q.id !== id));
+  }, []);
 
   const getDailyQuote = useCallback((): Quote | null => {
     if (quotes.length === 0) return null;
@@ -190,7 +193,7 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
   }, [quotes]);
 
   const refreshEntries = useCallback((uid: string) => loadEntries(uid), [loadEntries]);
-  const refreshQuotes = useCallback(() => loadQuotes(), [loadQuotes]);
+  const refreshQuotes = useCallback((uid: string) => loadQuotes(uid), [loadQuotes]);
 
   return (
     <AppContext.Provider value={{ entries, quotes, todayEntry, currentDailyBg, addEntry, updateEntryMood, updateEntryText, updateEntry, deleteEntry, addQuote, deleteQuote, getDailyQuote, refreshEntries, refreshQuotes }}>

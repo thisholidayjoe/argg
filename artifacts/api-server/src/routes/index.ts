@@ -1,10 +1,12 @@
 import { Router, type IRouter } from "express";
-import healthRouter from "./health";
-import authRouter from "./auth";
-import emailChangeRouter from "./email-change";
-import photosRouter from "./photos";
-import verifyEmailRouter from "./verify-email";
-import resetPasswordRouter from "./reset-password";
+import healthRouter from "./health.js";
+import authRouter from "./auth.js";
+import emailChangeRouter from "./email-change.js";
+import photosRouter from "./photos.js";
+import verifyEmailRouter from "./verify-email.js";
+import resetPasswordRouter from "./reset-password.js";
+import entriesRouter from "./entries.js";
+import quotesRouter from "./quotes.js";
 
 const router: IRouter = Router();
 
@@ -14,5 +16,7 @@ router.use(emailChangeRouter);
 router.use(photosRouter);
 router.use(verifyEmailRouter);
 router.use(resetPasswordRouter);
+router.use(entriesRouter);
+router.use(quotesRouter);
 
 export default router;

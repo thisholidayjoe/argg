@@ -1,7 +1,6 @@
 import { useApp, Quote } from "@/context/AppContext";
 import { useAuth, User } from "@/context/AuthContext";
 import { Feather } from "@expo/vector-icons";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { Image } from "expo-image";
@@ -66,9 +65,13 @@ export default function AdminScreen() {
   const fetchUsers = useCallback(async () => {
     setLoadingUsers(true);
     try {
-      const raw = await AsyncStorage.getItem("argg_users");
-      if (raw) setAllUsers(JSON.parse(raw));
-      else setAllUsers([]);
+      const res = await fetch(`${getApiBase()}/auth/users`);
+      if (res.ok) {
+        const data = await res.json();
+        setAllUsers(data.users ?? []);
+      } else {
+        setAllUsers([]);
+      }
     } catch {
       setAllUsers([]);
     } finally {

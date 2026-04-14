@@ -1,4 +1,4 @@
-modules = ["nodejs-24"]
+modules = ["nodejs-24", "postgresql-16"]
 
 [deployment]
 router = "application"
@@ -43,3 +43,6 @@ externalPort = 3002
 
 [userenv.shared]
 EXPO_PUBLIC_GOOGLE_CLIENT_ID = "81509913535-mukkdgdpvidb6tcbtg6s94pb9barg10m.apps.googleusercontent.com"
+
+[nix]
+channel = "stable-25_05"

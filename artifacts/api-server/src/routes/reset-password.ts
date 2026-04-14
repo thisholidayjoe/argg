@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import crypto from "crypto";
-import { loadUsers } from "../lib/userStore";
+import { getUserByEmail } from "../lib/userStore.js";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -30,8 +30,7 @@ router.post("/reset-password/request", async (req, res): Promise<void> => {
   }
 
   // Check user exists and isn't SSO-only
-  const users = loadUsers();
-  const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
+  const found = await getUserByEmail(email.trim());
   if (!found || found.password.startsWith("__sso_")) {
     // Silent success for security (don't reveal if email exists)
     res.json({ success: true });

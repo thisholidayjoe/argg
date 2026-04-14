@@ -1,9 +1,19 @@
 import { Router, type IRouter } from "express";
-import { loadUsers, saveUsers, isAdminEmail, safeUser, type StoredUser } from "../lib/userStore";
+import {
+  getUserByEmail,
+  getUserByUsername,
+  getUserById,
+  createUser,
+  updateUser,
+  isAdminEmail,
+  safeUser,
+  loadUsers,
+  type StoredUser,
+} from "../lib/userStore.js";
 
 const router: IRouter = Router();
 
-router.post("/auth/signup", (req, res): void => {
+router.post("/auth/signup", async (req, res): Promise<void> => {
   const { email, username, password, consentEmail, consentSms, _skipVerification } = req.body;
 
   if (!email || !username || !password) {
@@ -11,13 +21,11 @@ router.post("/auth/signup", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-
-  if (users.find((u) => u.email.toLowerCase() === email.toLowerCase())) {
+  if (await getUserByEmail(email)) {
     res.status(400).json({ success: false, error: "An account with this email already exists" });
     return;
   }
-  if (users.find((u) => u.username.toLowerCase() === username.toLowerCase())) {
+  if (await getUserByUsername(username)) {
     res.status(400).json({ success: false, error: "This username is already taken" });
     return;
   }
@@ -35,12 +43,12 @@ router.post("/auth/signup", (req, res): void => {
     emailVerified: verified,
   };
 
-  saveUsers([...users, newUser]);
+  await createUser(newUser);
   req.log.info({ email, userId: newUser.id }, "User signed up");
   res.json({ success: true, userId: newUser.id, user: verified ? safeUser(newUser) : undefined });
 });
 
-router.post("/auth/login", (req, res): void => {
+router.post("/auth/login", async (req, res): Promise<void> => {
   const { email, password } = req.body;
 
   if (!email || !password) {
@@ -48,15 +56,12 @@ router.post("/auth/login", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
   const identifier = email.toLowerCase().trim();
-  const found = users.find(
-    (u) =>
-      (u.email.toLowerCase() === identifier || u.username.toLowerCase() === identifier) &&
-      u.password === password
-  );
+  const byEmail = await getUserByEmail(identifier);
+  const byUsername = await getUserByUsername(identifier);
+  const found = byEmail ?? byUsername;
 
-  if (!found) {
+  if (!found || found.password !== password) {
     res.json({ success: false, error: "Invalid email, username, or password" });
     return;
   }
@@ -76,9 +81,8 @@ router.post("/auth/login", (req, res): void => {
   res.json({ success: true, user: safeUser(found) });
 });
 
-router.get("/auth/user/:userId", (req, res): void => {
-  const users = loadUsers();
-  const found = users.find((u) => u.id === req.params.userId);
+router.get("/auth/user/:userId", async (req, res): Promise<void> => {
+  const found = await getUserById(req.params.userId);
   if (!found) {
     res.status(404).json({ error: "User not found" });
     return;
@@ -86,7 +90,7 @@ router.get("/auth/user/:userId", (req, res): void => {
   res.json({ user: safeUser(found) });
 });
 
-router.post("/auth/update-username", (req, res): void => {
+router.post("/auth/update-username", async (req, res): Promise<void> => {
   const { userId, username } = req.body;
 
   if (!userId || !username) {
@@ -94,19 +98,18 @@ router.post("/auth/update-username", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-  if (users.find((u) => u.username.toLowerCase() === username.toLowerCase() && u.id !== userId)) {
+  const existing = await getUserByUsername(username);
+  if (existing && existing.id !== userId) {
     res.json({ success: false, error: "Username already taken" });
     return;
   }
 
-  const updated = users.map((u) => (u.id === userId ? { ...u, username } : u));
-  saveUsers(updated);
-  const updatedUser = updated.find((u) => u.id === userId)!;
-  res.json({ success: true, user: safeUser(updatedUser) });
+  await updateUser(userId, { username });
+  const updatedUser = await getUserById(userId);
+  res.json({ success: true, user: safeUser(updatedUser!) });
 });
 
-router.post("/auth/update-password", (req, res): void => {
+router.post("/auth/update-password", async (req, res): Promise<void> => {
   const { userId, currentPassword, newPassword } = req.body;
 
   if (!userId || !currentPassword || !newPassword) {
@@ -114,20 +117,17 @@ router.post("/auth/update-password", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-  const found = users.find((u) => u.id === userId);
-
+  const found = await getUserById(userId);
   if (!found || found.password !== currentPassword) {
     res.json({ success: false, error: "Current password is incorrect" });
     return;
   }
 
-  const updated = users.map((u) => (u.id === userId ? { ...u, password: newPassword } : u));
-  saveUsers(updated);
+  await updateUser(userId, { password: newPassword });
   res.json({ success: true });
 });
 
-router.post("/auth/reset-password", (req, res): void => {
+router.post("/auth/reset-password", async (req, res): Promise<void> => {
   const { email, newPassword } = req.body;
 
   if (!email || !newPassword) {
@@ -135,9 +135,7 @@ router.post("/auth/reset-password", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-  const found = users.find((u) => u.email.toLowerCase() === email.trim().toLowerCase());
-
+  const found = await getUserByEmail(email.trim());
   if (!found) {
     res.json({ success: false, error: "No account found with that email address." });
     return;
@@ -147,12 +145,11 @@ router.post("/auth/reset-password", (req, res): void => {
     return;
   }
 
-  const updated = users.map((u) => (u.id === found.id ? { ...u, password: newPassword } : u));
-  saveUsers(updated);
+  await updateUser(found.id, { password: newPassword });
   res.json({ success: true });
 });
 
-router.post("/auth/mark-verified", (req, res): void => {
+router.post("/auth/mark-verified", async (req, res): Promise<void> => {
   const { userId } = req.body;
 
   if (!userId) {
@@ -160,22 +157,19 @@ router.post("/auth/mark-verified", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-  const found = users.find((u) => u.id === userId);
-
+  const found = await getUserById(userId);
   if (!found) {
     res.status(404).json({ success: false, error: "User not found" });
     return;
   }
 
-  const updated = users.map((u) => (u.id === userId ? { ...u, emailVerified: true } : u));
-  saveUsers(updated);
-  const updatedUser = updated.find((u) => u.id === userId)!;
+  await updateUser(userId, { emailVerified: true });
+  const updatedUser = await getUserById(userId);
   req.log.info({ userId }, "User email marked verified");
-  res.json({ success: true, user: safeUser(updatedUser) });
+  res.json({ success: true, user: safeUser(updatedUser!) });
 });
 
-router.post("/auth/apply-email-change", (req, res): void => {
+router.post("/auth/apply-email-change", async (req, res): Promise<void> => {
   const { userId, newEmail } = req.body;
 
   if (!userId || !newEmail) {
@@ -183,16 +177,20 @@ router.post("/auth/apply-email-change", (req, res): void => {
     return;
   }
 
-  const users = loadUsers();
-  if (users.find((u) => u.email.toLowerCase() === newEmail.toLowerCase() && u.id !== userId)) {
+  const existing = await getUserByEmail(newEmail);
+  if (existing && existing.id !== userId) {
     res.json({ success: false, error: "This email is already in use" });
     return;
   }
 
-  const updated = users.map((u) => (u.id === userId ? { ...u, email: newEmail } : u));
-  saveUsers(updated);
-  const updatedUser = updated.find((u) => u.id === userId)!;
-  res.json({ success: true, user: safeUser(updatedUser) });
+  await updateUser(userId, { email: newEmail });
+  const updatedUser = await getUserById(userId);
+  res.json({ success: true, user: safeUser(updatedUser!) });
+});
+
+router.get("/auth/users", async (_req, res): Promise<void> => {
+  const users = await loadUsers();
+  res.json({ users: users.map(safeUser) });
 });
 
 export default router;

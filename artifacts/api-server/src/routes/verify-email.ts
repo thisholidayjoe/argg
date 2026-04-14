@@ -1,7 +1,7 @@
 import { Router, type IRouter } from "express";
 import { Resend } from "resend";
 import crypto from "crypto";
-import { loadUsers, saveUsers } from "../lib/userStore";
+import { getUserById, updateUser } from "../lib/userStore.js";
 
 const router: IRouter = Router();
 const resend = new Resend(process.env.RESEND_API_KEY);
@@ -102,11 +102,8 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
 
   const { userId, appDomain } = pending;
 
-  // Mark user verified server-side
   try {
-    const users = loadUsers();
-    const updated = users.map((u) => u.id === userId ? { ...u, emailVerified: true } : u);
-    saveUsers(updated);
+    await updateUser(userId, { emailVerified: true });
     req.log.info({ userId }, "Email verified via link");
   } catch (err) {
     req.log.error({ err }, "Failed to mark user verified");
@@ -125,14 +122,13 @@ router.get("/verify-email/confirm", async (req, res): Promise<void> => {
   ));
 });
 
-router.get("/verify-email/check", (req, res): void => {
+router.get("/verify-email/check", async (req, res): Promise<void> => {
   const userId = typeof req.query.userId === "string" ? req.query.userId : null;
   if (!userId) {
     res.status(400).json({ error: "Missing userId" });
     return;
   }
-  const users = loadUsers();
-  const found = users.find((u) => u.id === userId);
+  const found = await getUserById(userId);
   res.json({ verified: found?.emailVerified === true });
 });
 

@@ -46,9 +46,14 @@ A daily gratitude journaling mobile app. Users log one thing they're grateful fo
 **Admin access:** Set `email: "admin@argg.app"` during signup to gain admin privileges
 
 **Storage:**
-- AsyncStorage (local) — auth, entries, quotes, mood
+- PostgreSQL (Replit built-in, via API server) — users, gratitude entries, quotes, user settings
+- AsyncStorage (local device only) — session cache (`argg_current_user`) + theme preference (`argg_skin`)
 - Google Cloud Storage (via API server) — admin-uploaded background photos
 - Photo list persisted at `artifacts/api-server/data/photos.json`
+
+**Database tables:** `users`, `gratitude_entries`, `quotes`, `user_settings`
+- Admin email: `jfreeman@digitopia.agency` — auto-elevated to admin on signup
+- All data is server-side; app data survives reinstall and works across devices
 
 **API Server routes:**
 - `POST /api/photos/upload-url` — get presigned GCS upload URL
@@ -77,7 +82,7 @@ A daily gratitude journaling mobile app. Users log one thing they're grateful fo
 - `app/(main)/admin.tsx` — Admin panel: Photos tab + Quotes tab (stack screen)
 - `app/confirm-email.tsx` — Deep link handler for email confirmation
 - `context/AuthContext.tsx` — Auth state, email change helpers
-- `context/AppContext.tsx` — Entries, quotes, mood state + AsyncStorage
+- `context/AppContext.tsx` — Entries, quotes, mood state — all API-backed via PostgreSQL
 - `artifacts/api-server/src/routes/photos.ts` — Photo management API
 - `artifacts/api-server/src/routes/email-change.ts` — Email change API (Resend)
 - `artifacts/api-server/src/lib/objectStorage.ts` — GCS client wrapper
