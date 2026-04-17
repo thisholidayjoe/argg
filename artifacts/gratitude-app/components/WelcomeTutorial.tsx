@@ -30,19 +30,19 @@ const PANELS = [
   {
     id: "1",
     heading: "Some days are easy. Some days are hard.",
-    body: "All days one moment of either:\nAdventure. Romance. Grit. Grace.",
+    body: "All days offer one moment of either:\nAdventure. Romance. Grit. Grace.",
     link: null,
   },
   {
     id: "2",
     heading: "A great day is one you feel grateful for.",
-    body: "Being grateful only takes a moment to reflect and write it down.",
+    body: "Being grateful only takes 30 seconds to reflect and write it down.",
     link: null,
   },
   {
     id: "3",
     heading: null,
-    body: "Each day, log one thing from yesterday you're grateful for.\n\nAfter a few days, watch how life starts to feel like real living.\n\nDon't live dead. Die living.\n\nLet's go...",
+    body: "Each day, log one gratitude from yesterday.\n\nAfter just a few days, see how life starts to feel like real living.\n\nDon't live dead. Die living.",
     link: null,
   },
 ];
