@@ -29,21 +29,21 @@ const PANEL_BG: ImageSourcePropType[] = [
 const PANELS = [
   {
     id: "1",
-    heading: "The secret to truly living is being grateful.",
-    body: "Being grateful is an intentional act. And it's not always easy.",
+    heading: "Some days are easy. Some days are hard.",
+    body: "All days one moment of either:\nAdventure. Romance. Grit. Grace.",
     link: null,
   },
   {
     id: "2",
-    heading: null,
-    body: "Each day, log at least one moment of adventure, romance, grit, or grace.",
+    heading: "A great day is one you feel grateful for.",
+    body: "Being grateful only takes a moment to reflect and write it down.",
     link: null,
   },
   {
     id: "3",
     heading: null,
-    body: "Watch how your life starts to feel like actual living after just 30 days.",
-    link: "Learn the A.R.G.G. philosophy",
+    body: "Each day, log one thing from yesterday you're grateful for.\n\nAfter a few days, watch how life starts to feel like real living.\n\nDon't live dead. Die living.\n\nLet's go...",
+    link: null,
   },
 ];
 
