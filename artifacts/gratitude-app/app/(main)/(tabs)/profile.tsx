@@ -1,6 +1,7 @@
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { BADGE_DEFINITIONS } from "@/constants/badges";
+import RedeemModal from "@/components/RedeemModal";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
@@ -47,6 +48,13 @@ export default function ProfileScreen() {
     totalLogs: number;
     badges: { id: string; earnedAt: string }[];
   } | null>(null);
+  const [eligibleRewards, setEligibleRewards] = useState<Array<{
+    item: { id: string; name: string; coinCost: number; badgeId: string | null };
+    redemption: { requestedAt: string; coinsSpent: number } | null;
+  }>>([]);
+  const [redeemTarget, setRedeemTarget] = useState<{
+    id: string; name: string; coinCost: number;
+  } | null>(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -61,15 +69,22 @@ export default function ProfileScreen() {
     try {
       const domain = process.env.EXPO_PUBLIC_DOMAIN;
       const base = domain ? `https://${domain}/api` : "/api";
-      const res = await fetch(`${base}/rewards/${user.id}`);
-      if (res.ok) {
-        const data = await res.json();
+      const [rewardsRes, eligibleRes] = await Promise.all([
+        fetch(`${base}/rewards/${user.id}`),
+        fetch(`${base}/rewards/eligible/${user.id}`),
+      ]);
+      if (rewardsRes.ok) {
+        const data = await rewardsRes.json();
         setRewards({
           coins: data.coins ?? 0,
           streak: data.streak ?? 0,
           totalLogs: data.totalLogs ?? 0,
           badges: data.badges ?? [],
         });
+      }
+      if (eligibleRes.ok) {
+        const data = await eligibleRes.json();
+        setEligibleRewards(data.eligible ?? []);
       }
     } catch {}
   }, [user?.id]);
@@ -251,12 +266,49 @@ export default function ProfileScreen() {
           )}
         </View>
 
+        {eligibleRewards.length > 0 && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Rewards</Text>
+            {eligibleRewards.map(({ item, redemption }) => {
+              const canAfford = (rewards?.coins ?? 0) >= item.coinCost;
+              return (
+                <View key={item.id} style={styles.rewardRow}>
+                  <View style={styles.rewardInfo}>
+                    <Text style={styles.rewardName}>{item.name}</Text>
+                    <Text style={styles.rewardDate}>
+                      {redemption
+                        ? new Date(redemption.requestedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
+                        : "—"}
+                    </Text>
+                  </View>
+                  {redemption ? (
+                    <View style={styles.rewardUsedTag}>
+                      <Text style={styles.rewardUsedText}>{item.coinCost} Coins Used</Text>
+                    </View>
+                  ) : (
+                    <TouchableOpacity
+                      style={[styles.useCoinsBtn, !canAfford && styles.useCoinsBtnDisabled]}
+                      onPress={() => canAfford && setRedeemTarget({ id: item.id, name: item.name, coinCost: item.coinCost })}
+                      disabled={!canAfford}
+                      activeOpacity={0.8}
+                    >
+                      <Text style={[styles.useCoinsBtnText, !canAfford && { opacity: 0.5 }]} numberOfLines={1}>
+                        Use {item.coinCost} Coins
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              );
+            })}
+          </View>
+        )}
+
         {rewards !== null && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Coin Bank</Text>
             <View style={styles.coinBankRow}>
               <View style={styles.coinBankCoin}>
-                <Text style={styles.coinBankLetter}>A</Text>
+                <Text style={styles.coinBankLetter}>A.</Text>
               </View>
               <View style={styles.coinBankInfo}>
                 <Text style={styles.coinBankCount}>{rewards.coins} coins</Text>
@@ -520,6 +572,30 @@ export default function ProfileScreen() {
           </View>
         </View>
       </Modal>
+
+      {redeemTarget && user && (
+        <RedeemModal
+          visible
+          onClose={() => setRedeemTarget(null)}
+          userId={user.id}
+          rewardItemId={redeemTarget.id}
+          itemName={redeemTarget.name}
+          coinCost={redeemTarget.coinCost}
+          accentColor={skin.accent}
+          btnBg={skin.btnBg}
+          btnText={skin.btnText}
+          onRedeemed={(newTotal) => {
+            setRewards((prev) => prev ? { ...prev, coins: newTotal } : prev);
+            setEligibleRewards((prev) =>
+              prev.map((e) =>
+                e.item.id === redeemTarget.id
+                  ? { ...e, redemption: { requestedAt: new Date().toISOString(), coinsSpent: redeemTarget.coinCost } }
+                  : e
+              )
+            );
+          }}
+        />
+      )}
     </View>
   );
 }
@@ -740,4 +816,37 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   badgePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", letterSpacing: 0.3 },
+  rewardRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 10,
+    borderTopWidth: 1,
+    borderTopColor: "#f0ebe0",
+    gap: 12,
+  },
+  rewardInfo: { flex: 1, gap: 3 },
+  rewardName: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#1a1006" },
+  rewardDate: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#b0a080" },
+  useCoinsBtn: {
+    backgroundColor: "#8B6914",
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  useCoinsBtnDisabled: { backgroundColor: "#d4c8b0" },
+  useCoinsBtnText: {
+    fontSize: 12, fontFamily: "Inter_600SemiBold",
+    color: "#faf7f2", letterSpacing: 0.6, textTransform: "uppercase",
+  },
+  rewardUsedTag: {
+    backgroundColor: "#f0fdf4",
+    borderRadius: 10,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderWidth: 1,
+    borderColor: "#86efac",
+  },
+  rewardUsedText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#15803d" },
 });

@@ -22,7 +22,38 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { KeyboardAwareScrollView } from "react-native-keyboard-controller";
 
-type Tab = "quotes" | "photos" | "users";
+type Tab = "quotes" | "photos" | "users" | "rewards" | "orders";
+
+type RewardItem = {
+  id: string;
+  name: string;
+  description: string | null;
+  coinCost: number;
+  badgeId: string | null;
+  shopifyProductId: string | null;
+  shopifyVariantId: string | null;
+  isActive: boolean;
+  createdAt: string;
+};
+
+type OrderRow = {
+  id: string;
+  userId: string;
+  username: string;
+  email: string;
+  itemName: string;
+  coinsSpent: number;
+  status: string;
+  shippingFirstName: string;
+  shippingLastName: string;
+  shippingAddress1: string;
+  shippingAddress2: string | null;
+  shippingCity: string;
+  shippingState: string;
+  shippingZip: string;
+  requestedAt: string;
+  fulfilledAt: string | null;
+};
 
 const BUILTIN_PHOTOS = [
   { id: "builtin_1", source: require("@/assets/images/daily_bg_1.png"), label: "Built-in 1" },
@@ -61,6 +92,12 @@ export default function AdminScreen() {
 
   const [allUsers, setAllUsers] = useState<(User & { password?: string })[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(false);
+  const [rewardItems, setRewardItems] = useState<RewardItem[]>([]);
+  const [loadingRewards, setLoadingRewards] = useState(false);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [newReward, setNewReward] = useState({ name: "", description: "", coinCost: "", badgeId: "", shopifyProductId: "", shopifyVariantId: "" });
+  const [addingReward, setAddingReward] = useState(false);
 
   const fetchUsers = useCallback(async () => {
     setLoadingUsers(true);
@@ -117,12 +154,76 @@ export default function AdminScreen() {
     );
   };
 
+  const fetchRewardItems = useCallback(async () => {
+    setLoadingRewards(true);
+    try {
+      const res = await fetch(`${getApiBase()}/admin/reward-items`);
+      if (res.ok) { const d = await res.json(); setRewardItems(d.items ?? []); }
+    } catch {} finally { setLoadingRewards(false); }
+  }, []);
+
+  const fetchOrders = useCallback(async () => {
+    setLoadingOrders(true);
+    try {
+      const res = await fetch(`${getApiBase()}/admin/transactions`);
+      if (res.ok) { const d = await res.json(); setOrders(d.transactions ?? []); }
+    } catch {} finally { setLoadingOrders(false); }
+  }, []);
+
+  const handleAddReward = async () => {
+    const cost = parseInt(newReward.coinCost, 10);
+    if (!newReward.name.trim() || isNaN(cost) || cost < 0) return;
+    setAddingReward(true);
+    try {
+      const res = await fetch(`${getApiBase()}/admin/reward-items`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: newReward.name.trim(),
+          description: newReward.description.trim() || null,
+          coinCost: cost,
+          badgeId: newReward.badgeId.trim() || null,
+          shopifyProductId: newReward.shopifyProductId.trim() || null,
+          shopifyVariantId: newReward.shopifyVariantId.trim() || null,
+        }),
+      });
+      if (res.ok) {
+        const d = await res.json();
+        setRewardItems((prev) => [d.item, ...prev]);
+        setNewReward({ name: "", description: "", coinCost: "", badgeId: "", shopifyProductId: "", shopifyVariantId: "" });
+      }
+    } catch {} finally { setAddingReward(false); }
+  };
+
+  const handleDeactivateReward = (item: RewardItem) => {
+    Alert.alert(
+      "Deactivate reward?",
+      `"${item.name}" will no longer be visible to users.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        { text: "Deactivate", style: "destructive", onPress: async () => {
+          await fetch(`${getApiBase()}/admin/reward-items/${item.id}`, { method: "DELETE" });
+          setRewardItems((prev) => prev.map((r) => r.id === item.id ? { ...r, isActive: false } : r));
+        }},
+      ]
+    );
+  };
+
+  const handleFulfillOrder = async (order: OrderRow) => {
+    const res = await fetch(`${getApiBase()}/admin/transactions/${order.id}/fulfill`, { method: "PATCH" });
+    if (res.ok) {
+      setOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status: "fulfilled", fulfilledAt: new Date().toISOString() } : o));
+    }
+  };
+
   useEffect(() => {
     if (user?.isAdmin) {
       fetchPhotos();
       fetchUsers();
+      fetchRewardItems();
+      fetchOrders();
     }
-  }, [user, fetchPhotos, fetchUsers]);
+  }, [user, fetchPhotos, fetchUsers, fetchRewardItems, fetchOrders]);
 
   if (!user?.isAdmin) {
     return (
@@ -499,6 +600,140 @@ export default function AdminScreen() {
     );
   };
 
+  const BADGE_OPTIONS = [
+    { id: "", label: "None" },
+    { id: "first_log", label: "First Gratitude" },
+    { id: "streak_3", label: "3-Day Streak" },
+    { id: "streak_10", label: "10-Day Streak" },
+    { id: "streak_30", label: "30-Day Streak" },
+    { id: "streak_100", label: "100-Day Streak" },
+    { id: "logs_30", label: "30 Logs" },
+    { id: "logs_100", label: "100 Logs" },
+  ];
+
+  const RewardsTab = () => (
+    <ScrollView
+      contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}
+      showsVerticalScrollIndicator={false}
+    >
+      <View style={styles.addCard}>
+        <Text style={styles.addTitle}>Add Reward Item</Text>
+        <TextInput style={[styles.input, { height: 48 }]} value={newReward.name} onChangeText={(v) => setNewReward((p) => ({ ...p, name: v }))} placeholder="Item name *" placeholderTextColor="#b0a080" />
+        <TextInput style={styles.input} value={newReward.description} onChangeText={(v) => setNewReward((p) => ({ ...p, description: v }))} placeholder="Description" placeholderTextColor="#b0a080" multiline numberOfLines={2} />
+        <TextInput style={[styles.input, { height: 48 }]} value={newReward.coinCost} onChangeText={(v) => setNewReward((p) => ({ ...p, coinCost: v }))} placeholder="Coin cost *" placeholderTextColor="#b0a080" keyboardType="number-pad" />
+        <Text style={styles.fieldLabel}>Associated Badge</Text>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingVertical: 4 }}>
+          {BADGE_OPTIONS.map((opt) => (
+            <TouchableOpacity
+              key={opt.id}
+              style={[styles.badgeChip, newReward.badgeId === opt.id && styles.badgeChipActive]}
+              onPress={() => setNewReward((p) => ({ ...p, badgeId: opt.id }))}
+              activeOpacity={0.75}
+            >
+              <Text style={[styles.badgeChipText, newReward.badgeId === opt.id && styles.badgeChipTextActive]}>{opt.label}</Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+        <View style={styles.shopifySection}>
+          <Text style={styles.fieldLabel}>Shopify (Future Integration)</Text>
+          <TextInput style={[styles.input, { height: 48, marginTop: 4 }]} value={newReward.shopifyProductId} onChangeText={(v) => setNewReward((p) => ({ ...p, shopifyProductId: v }))} placeholder="Shopify Product ID" placeholderTextColor="#b0a080" />
+          <TextInput style={[styles.input, { height: 48 }]} value={newReward.shopifyVariantId} onChangeText={(v) => setNewReward((p) => ({ ...p, shopifyVariantId: v }))} placeholder="Shopify Variant ID" placeholderTextColor="#b0a080" />
+        </View>
+        <TouchableOpacity
+          style={[styles.addBtn, (!newReward.name.trim() || !newReward.coinCost.trim() || addingReward) && styles.addBtnDisabled]}
+          onPress={handleAddReward}
+          disabled={!newReward.name.trim() || !newReward.coinCost.trim() || addingReward}
+          activeOpacity={0.85}
+        >
+          {addingReward ? <ActivityIndicator color="#faf7f2" size="small" /> : (
+            <><Feather name="plus" size={18} color="#faf7f2" /><Text style={styles.addBtnText} numberOfLines={1}>Add Item</Text></>
+          )}
+        </TouchableOpacity>
+      </View>
+
+      <Text style={styles.sectionTitle}>All Reward Items ({rewardItems.length})</Text>
+      {loadingRewards ? <ActivityIndicator color="#8B6914" style={{ marginTop: 32 }} /> : rewardItems.length === 0 ? (
+        <View style={styles.empty}><Text style={styles.emptyText}>No reward items yet.</Text></View>
+      ) : rewardItems.map((item) => (
+        <View key={item.id} style={[styles.rewardItemCard, !item.isActive && { opacity: 0.5 }]}>
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+              <Text style={styles.rewardItemName}>{item.name}</Text>
+              <View style={[styles.coinChip, { backgroundColor: "#f0c060" }]}>
+                <Text style={styles.coinChipText}>{item.coinCost} coins</Text>
+              </View>
+              {!item.isActive && <View style={styles.inactiveBadge}><Text style={styles.inactiveBadgeText}>Inactive</Text></View>}
+            </View>
+            {item.description && <Text style={styles.rewardItemDesc} numberOfLines={2}>{item.description}</Text>}
+            <View style={{ flexDirection: "row", gap: 12, flexWrap: "wrap" }}>
+              {item.badgeId && <Text style={styles.rewardItemMeta}>Badge: {item.badgeId}</Text>}
+              {item.shopifyProductId && <Text style={styles.rewardItemMeta}>Shopify: {item.shopifyProductId}</Text>}
+            </View>
+          </View>
+          {item.isActive && (
+            <TouchableOpacity onPress={() => handleDeactivateReward(item)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <Feather name="slash" size={18} color="#c0392b" />
+            </TouchableOpacity>
+          )}
+        </View>
+      ))}
+    </ScrollView>
+  );
+
+  const OrdersTab = () => {
+    const fmt = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return (
+      <ScrollView
+        contentContainerStyle={[styles.listContent, { paddingBottom: insets.bottom + (Platform.OS === "web" ? 34 : 20) }]}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={loadingOrders} onRefresh={fetchOrders} tintColor="#8B6914" />}
+      >
+        <View style={styles.usersSummaryCard}>
+          <Feather name="shopping-bag" size={22} color="#8B6914" />
+          <View style={{ flex: 1 }}>
+            <Text style={styles.addTitle}>Coin Redemptions</Text>
+            <Text style={styles.uploadNote}>{orders.length} order{orders.length !== 1 ? "s" : ""} total · pull to refresh</Text>
+          </View>
+        </View>
+        {loadingOrders ? <ActivityIndicator color="#8B6914" style={{ marginTop: 32 }} /> : orders.length === 0 ? (
+          <View style={styles.empty}><Feather name="inbox" size={32} color="#d4c8b0" /><Text style={styles.emptyText}>No orders yet.</Text></View>
+        ) : orders.map((order) => (
+          <View key={order.id} style={styles.orderCard}>
+            <View style={styles.orderHeader}>
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={styles.orderItem}>{order.itemName}</Text>
+                <Text style={styles.orderUser}>@{order.username}</Text>
+              </View>
+              <View style={{ alignItems: "flex-end", gap: 4 }}>
+                <View style={[styles.statusBadge, order.status === "fulfilled" ? styles.statusFulfilled : styles.statusPending]}>
+                  <Text style={[styles.statusText, order.status === "fulfilled" ? { color: "#15803d" } : { color: "#92400e" }]}>
+                    {order.status === "fulfilled" ? "Fulfilled" : "Pending"}
+                  </Text>
+                </View>
+                <Text style={styles.orderMeta}>{order.coinsSpent} coins</Text>
+              </View>
+            </View>
+            <View style={styles.orderDivider} />
+            <Text style={styles.orderAddress}>
+              {order.shippingFirstName} {order.shippingLastName}{"\n"}
+              {order.shippingAddress1}{order.shippingAddress2 ? `, ${order.shippingAddress2}` : ""}{"\n"}
+              {order.shippingCity}, {order.shippingState} {order.shippingZip}
+            </Text>
+            <View style={styles.orderFooter}>
+              <Text style={styles.orderDate}>Requested: {fmt(order.requestedAt)}</Text>
+              {order.fulfilledAt && <Text style={styles.orderDate}>Fulfilled: {fmt(order.fulfilledAt)}</Text>}
+              {order.status === "pending" && (
+                <TouchableOpacity style={styles.fulfillBtn} onPress={() => handleFulfillOrder(order)} activeOpacity={0.8}>
+                  <Text style={styles.fulfillBtnText} numberOfLines={1}>Mark Fulfilled</Text>
+                </TouchableOpacity>
+              )}
+            </View>
+          </View>
+        ))}
+      </ScrollView>
+    );
+  };
+
   return (
     <View style={[styles.container, { paddingTop: insets.top + (Platform.OS === "web" ? 40 : 0) }]}>
       <View style={styles.header}>
@@ -509,31 +744,30 @@ export default function AdminScreen() {
         <View style={{ width: 40 }} />
       </View>
 
-      <View style={styles.tabBar}>
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === "photos" && styles.tabBtnActive]}
-          onPress={() => setActiveTab("photos")}
-        >
-          <Feather name="image" size={15} color={activeTab === "photos" ? "#8B6914" : "#7a6a50"} />
-          <Text style={[styles.tabBtnText, activeTab === "photos" && styles.tabBtnTextActive]}>Photos</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === "quotes" && styles.tabBtnActive]}
-          onPress={() => setActiveTab("quotes")}
-        >
-          <Feather name="message-square" size={15} color={activeTab === "quotes" ? "#8B6914" : "#7a6a50"} />
-          <Text style={[styles.tabBtnText, activeTab === "quotes" && styles.tabBtnTextActive]}>Quotes</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[styles.tabBtn, activeTab === "users" && styles.tabBtnActive]}
-          onPress={() => setActiveTab("users")}
-        >
-          <Feather name="users" size={15} color={activeTab === "users" ? "#8B6914" : "#7a6a50"} />
-          <Text style={[styles.tabBtnText, activeTab === "users" && styles.tabBtnTextActive]}>Users</Text>
-        </TouchableOpacity>
-      </View>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.tabBarScroll} contentContainerStyle={styles.tabBar}>
+        {([
+          { key: "photos", icon: "image", label: "Photos" },
+          { key: "quotes", icon: "message-square", label: "Quotes" },
+          { key: "users", icon: "users", label: "Users" },
+          { key: "rewards", icon: "gift", label: "Rewards" },
+          { key: "orders", icon: "shopping-bag", label: "Orders" },
+        ] as { key: Tab; icon: string; label: string }[]).map(({ key, icon, label }) => (
+          <TouchableOpacity
+            key={key}
+            style={[styles.tabBtn, activeTab === key && styles.tabBtnActive]}
+            onPress={() => setActiveTab(key)}
+          >
+            <Feather name={icon as any} size={15} color={activeTab === key ? "#8B6914" : "#7a6a50"} />
+            <Text style={[styles.tabBtnText, activeTab === key && styles.tabBtnTextActive]}>{label}</Text>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
 
-      {activeTab === "quotes" ? <QuotesTab /> : activeTab === "users" ? <UsersTab /> : <PhotosTab />}
+      {activeTab === "quotes" ? <QuotesTab /> :
+       activeTab === "users" ? <UsersTab /> :
+       activeTab === "rewards" ? <RewardsTab /> :
+       activeTab === "orders" ? <OrdersTab /> :
+       <PhotosTab />}
     </View>
   );
 }
@@ -551,19 +785,23 @@ const styles = StyleSheet.create({
   },
   headerBtn: { width: 40, height: 40, alignItems: "center", justifyContent: "center" },
   screenTitle: { fontSize: 18, fontFamily: "Inter_700Bold", color: "#1a1006" },
-  tabBar: {
-    flexDirection: "row",
+  tabBarScroll: {
+    flexGrow: 0,
     borderBottomWidth: 1,
     borderBottomColor: "#e8e0d0",
     backgroundColor: "#fff",
+    maxHeight: 50,
+  },
+  tabBar: {
+    flexDirection: "row",
   },
   tabBtn: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
     paddingVertical: 14,
+    paddingHorizontal: 16,
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
@@ -726,4 +964,53 @@ const styles = StyleSheet.create({
   deniedText: { fontSize: 18, fontFamily: "Inter_600SemiBold", color: "#3a2e1a" },
   backBtn: { backgroundColor: "#8B6914", borderRadius: 12, paddingVertical: 12, paddingHorizontal: 24 },
   backBtnText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.8, textTransform: "uppercase", textAlign: "center" },
+  fieldLabel: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#7a6a50", letterSpacing: 0.3 },
+  badgeChip: {
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 20,
+    borderWidth: 1, borderColor: "#d4c8b0", backgroundColor: "#f4efe6",
+  },
+  badgeChipActive: { borderColor: "#8B6914", backgroundColor: "#f4e8c0" },
+  badgeChipText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#7a6a50" },
+  badgeChipTextActive: { color: "#8B6914" },
+  shopifySection: {
+    backgroundColor: "#f4efe6", borderRadius: 12, padding: 14, gap: 8,
+    borderWidth: 1, borderColor: "#e8e0d0",
+  },
+  rewardItemCard: {
+    backgroundColor: "#ffffff", borderRadius: 16, padding: 16,
+    borderWidth: 1, borderColor: "#e8e0d0",
+    flexDirection: "row", alignItems: "flex-start", gap: 12,
+  },
+  rewardItemName: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#1a1006" },
+  rewardItemDesc: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50", lineHeight: 18 },
+  rewardItemMeta: { fontSize: 11, fontFamily: "Inter_500Medium", color: "#b0a080" },
+  coinChip: {
+    borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
+  },
+  coinChipText: { fontSize: 11, fontFamily: "Inter_700Bold", color: "#7a4a00" },
+  inactiveBadge: {
+    backgroundColor: "#f0f0f0", borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3,
+  },
+  inactiveBadgeText: { fontSize: 11, fontFamily: "Inter_600SemiBold", color: "#999" },
+  orderCard: {
+    backgroundColor: "#ffffff", borderRadius: 16, padding: 16,
+    borderWidth: 1, borderColor: "#e8e0d0", gap: 10,
+  },
+  orderHeader: { flexDirection: "row", alignItems: "flex-start", gap: 12 },
+  orderItem: { fontSize: 15, fontFamily: "Inter_700Bold", color: "#1a1006" },
+  orderUser: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50" },
+  orderDivider: { height: 1, backgroundColor: "#f0ebe0" },
+  orderAddress: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#3a2e1a", lineHeight: 20 },
+  orderFooter: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 8 },
+  orderDate: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#b0a080" },
+  statusBadge: { borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4, borderWidth: 1 },
+  statusPending: { backgroundColor: "#fffbeb", borderColor: "#fcd34d" },
+  statusFulfilled: { backgroundColor: "#f0fdf4", borderColor: "#86efac" },
+  statusText: { fontSize: 11, fontFamily: "Inter_700Bold", letterSpacing: 0.3, textTransform: "uppercase" },
+  fulfillBtn: {
+    backgroundColor: "#8B6914", borderRadius: 10,
+    paddingVertical: 7, paddingHorizontal: 14,
+  },
+  fulfillBtnText: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#faf7f2", letterSpacing: 0.6, textTransform: "uppercase", textAlign: "center" },
+  orderMeta: { fontSize: 12, fontFamily: "Inter_600SemiBold", color: "#8B6914" },
 });

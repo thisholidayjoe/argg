@@ -1,7 +1,9 @@
 import { useApp, MoodType } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { GradientOverlay } from "@/components/GradientOverlay";
 import { BADGE_DEFINITIONS } from "@/constants/badges";
+import RedeemModal from "@/components/RedeemModal";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { router, useLocalSearchParams } from "expo-router";
@@ -141,6 +143,7 @@ export default function CompleteScreen() {
     newBadges?: string;
   }>();
   const { updateEntryMood, getDailyQuote, currentDailyBg } = useApp();
+  const { user } = useAuth();
   const { skin } = useTheme();
   const [selectedMood, setSelectedMood] = useState<MoodType>(null);
   const [isSaving, setIsSaving] = useState(false);
@@ -159,6 +162,10 @@ export default function CompleteScreen() {
   const toastOpacity = useRef(new Animated.Value(0)).current;
   const [badgeQueue, setBadgeQueue] = useState<string[]>([]);
   const [currentBadge, setCurrentBadge] = useState<string | null>(null);
+  const [eligibleRewards, setEligibleRewards] = useState<Array<{
+    item: { id: string; name: string; coinCost: number; badgeId: string | null };
+    redemption: { requestedAt: string } | null;
+  }>>([]);
 
   useEffect(() => {
     if (confirmKey === 0) return;
@@ -169,6 +176,14 @@ export default function CompleteScreen() {
   useEffect(() => {
     if (earned > 0) {
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }
+    if (user?.id && pendingBadges.length > 0) {
+      const domain = process.env.EXPO_PUBLIC_DOMAIN;
+      const base = domain ? `https://${domain}/api` : "/api";
+      fetch(`${base}/rewards/eligible/${user.id}`)
+        .then((r) => r.json())
+        .then((d) => setEligibleRewards(d.eligible ?? []))
+        .catch(() => {});
     }
   }, []);
 
@@ -270,9 +285,28 @@ export default function CompleteScreen() {
         </Animated.View>
       )}
 
-      {currentBadge && (
-        <BadgeModal badgeId={currentBadge} onDismiss={handleBadgeDismiss} />
-      )}
+      {currentBadge && (() => {
+        const eligibleEntry = eligibleRewards.find(
+          (e) => e.item.badgeId === currentBadge && e.redemption === null
+        );
+        if (eligibleEntry) {
+          return (
+            <RedeemModal
+              visible
+              onClose={handleBadgeDismiss}
+              userId={user?.id ?? ""}
+              rewardItemId={eligibleEntry.item.id}
+              itemName={eligibleEntry.item.name}
+              coinCost={eligibleEntry.item.coinCost}
+              accentColor={skin.accent}
+              btnBg={skin.btnBg}
+              btnText={skin.btnText}
+              onRedeemed={() => {}}
+            />
+          );
+        }
+        return <BadgeModal badgeId={currentBadge} onDismiss={handleBadgeDismiss} />;
+      })()}
     </ImageBackground>
   );
 }
