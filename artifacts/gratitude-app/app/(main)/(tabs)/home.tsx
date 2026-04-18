@@ -157,7 +157,7 @@ export default function HomeScreen() {
         ]}
       >
         {isAlreadyLogged && !showMore ? (
-          <View style={[styles.alreadyLoggedContainer, glassStyle]}>
+          <View style={styles.alreadyLoggedContainer}>
             <Text style={styles.alreadyLoggedTitle}>You've logged your gratitude today.</Text>
             <Text style={styles.alreadyLoggedSub}>Every moment of gratitude counts.</Text>
             <View style={styles.loggedBtnRow}>
@@ -177,7 +177,7 @@ export default function HomeScreen() {
           </View>
         ) : (
           <View style={styles.promptContainer}>
-            <View style={[styles.promptCard, glassStyle]}>
+            <View style={styles.promptCard}>
               <Text style={styles.promptLabel}>I'm grateful for yesterday because...</Text>
             </View>
             <View style={styles.categoriesContainer}>
