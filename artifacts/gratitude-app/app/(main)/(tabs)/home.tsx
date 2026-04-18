@@ -204,7 +204,7 @@ const styles = StyleSheet.create({
   topBar: {
     alignItems: "center",
     paddingHorizontal: 20,
-    paddingBottom: 12,
+    paddingBottom: 32,
     zIndex: 10,
   },
   logoImage: {
