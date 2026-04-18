@@ -51,6 +51,7 @@ export default function ProfileScreen() {
   const [eligibleRewards, setEligibleRewards] = useState<Array<{
     item: { id: string; name: string; coinCost: number; badgeId: string | null };
     redemption: { requestedAt: string; coinsSpent: number } | null;
+    badgeEarned: boolean;
   }>>([]);
   const [redeemTarget, setRedeemTarget] = useState<{
     id: string; name: string; coinCost: number;
@@ -269,8 +270,9 @@ export default function ProfileScreen() {
         {eligibleRewards.length > 0 && (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>Rewards</Text>
-            {eligibleRewards.map(({ item, redemption }) => {
+            {eligibleRewards.map(({ item, redemption, badgeEarned }) => {
               const canAfford = (rewards?.coins ?? 0) >= item.coinCost;
+              const canRedeem = badgeEarned && canAfford && !redemption;
               return (
                 <View key={item.id} style={styles.rewardRow}>
                   <View style={styles.rewardInfo}>
@@ -278,7 +280,11 @@ export default function ProfileScreen() {
                     <Text style={styles.rewardDate}>
                       {redemption
                         ? new Date(redemption.requestedAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
-                        : "—"}
+                        : !badgeEarned
+                        ? "Earn the badge to unlock"
+                        : !canAfford
+                        ? `Need ${item.coinCost - (rewards?.coins ?? 0)} more coins`
+                        : "Ready to redeem"}
                     </Text>
                   </View>
                   {redemption ? (
@@ -287,12 +293,12 @@ export default function ProfileScreen() {
                     </View>
                   ) : (
                     <TouchableOpacity
-                      style={[styles.useCoinsBtn, !canAfford && styles.useCoinsBtnDisabled]}
-                      onPress={() => canAfford && setRedeemTarget({ id: item.id, name: item.name, coinCost: item.coinCost })}
-                      disabled={!canAfford}
+                      style={[styles.useCoinsBtn, !canRedeem && styles.useCoinsBtnDisabled]}
+                      onPress={() => canRedeem && setRedeemTarget({ id: item.id, name: item.name, coinCost: item.coinCost })}
+                      disabled={!canRedeem}
                       activeOpacity={0.8}
                     >
-                      <Text style={[styles.useCoinsBtnText, !canAfford && { opacity: 0.5 }]} numberOfLines={1}>
+                      <Text style={[styles.useCoinsBtnText, !canRedeem && { opacity: 0.5 }]} numberOfLines={1}>
                         Use {item.coinCost} Coins
                       </Text>
                     </TouchableOpacity>

@@ -193,12 +193,13 @@ router.get("/rewards/eligible/:userId", async (req, res): Promise<void> => {
   }
 
   const eligible = items.rows
-    .filter((item) => !item.badge_id || earnedSet.has(item.badge_id as string))
     .map((item) => {
       const tx = txMap.get(item.id as string) ?? null;
+      const badgeRequired = item.badge_id as string | null;
       return {
         item: rowToRewardItem(item),
         redemption: tx ? rowToTransaction(tx) : null,
+        badgeEarned: !badgeRequired || earnedSet.has(badgeRequired),
       };
     });
 
