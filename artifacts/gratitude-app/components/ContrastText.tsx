@@ -21,14 +21,8 @@ const styles = StyleSheet.create({
   },
   light: {
     color: "#ffffff",
-    textShadowColor: "rgba(0,0,0,0.6)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
   },
   dark: {
     color: "#1a1006",
-    textShadowColor: "rgba(255,255,255,0.4)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 4,
   },
 });

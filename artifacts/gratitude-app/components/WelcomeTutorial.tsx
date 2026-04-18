@@ -214,9 +214,6 @@ const styles = StyleSheet.create({
     color: "#ffffff",
     textAlign: "center",
     lineHeight: 32,
-    textShadowColor: "rgba(0,0,0,0.6)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 8,
   },
   body: {
     fontSize: 17,
@@ -224,9 +221,6 @@ const styles = StyleSheet.create({
     color: "rgba(255,255,255,0.9)",
     textAlign: "center",
     lineHeight: 26,
-    textShadowColor: "rgba(0,0,0,0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
   },
   bodyAlone: {
     fontSize: 20,

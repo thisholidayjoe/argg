@@ -384,10 +384,7 @@ const styles = StyleSheet.create({
     height: 112,
   },
   card: {
-    backgroundColor: GLASS_BG,
     borderRadius: 24,
-    borderWidth: 1,
-    borderColor: GLASS_BORDER,
     padding: 24,
     gap: 14,
   },
@@ -395,9 +392,6 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontFamily: "Inter_700Bold",
     color: "#ffffff",
-    textShadowColor: "rgba(0,0,0,0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
   },
   subtitle: {
     fontSize: 14,

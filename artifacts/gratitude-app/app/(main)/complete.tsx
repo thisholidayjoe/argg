@@ -332,11 +332,8 @@ const styles = StyleSheet.create({
     gap: 14,
   },
   mainCard: {
-    backgroundColor: "rgba(0,0,0,0.45)",
     borderRadius: 24,
     padding: 24,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
     gap: 12,
   },
   headline: {
@@ -344,9 +341,6 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     color: "#ffffff",
     textAlign: "center",
-    textShadowColor: "rgba(0,0,0,0.5)",
-    textShadowOffset: { width: 0, height: 1 },
-    textShadowRadius: 6,
     marginTop: 4,
   },
   subhead: {
@@ -356,11 +350,8 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
   quoteBox: {
-    backgroundColor: "rgba(255,255,255,0.1)",
     borderRadius: 14,
     padding: 16,
-    borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.2)",
     gap: 6,
   },
   quoteText: {
