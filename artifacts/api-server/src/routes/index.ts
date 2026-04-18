@@ -8,6 +8,7 @@ import resetPasswordRouter from "./reset-password.js";
 import entriesRouter from "./entries.js";
 import quotesRouter from "./quotes.js";
 import aiRouter from "./ai.js";
+import rewardsRouter from "./rewards.js";
 
 const router: IRouter = Router();
 
@@ -20,5 +21,6 @@ router.use(resetPasswordRouter);
 router.use(entriesRouter);
 router.use(quotesRouter);
 router.use(aiRouter);
+router.use(rewardsRouter);
 
 export default router;

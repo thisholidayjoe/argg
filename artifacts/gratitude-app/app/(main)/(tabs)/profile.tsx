@@ -1,11 +1,12 @@
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { BADGE_DEFINITIONS } from "@/constants/badges";
 import { Feather } from "@expo/vector-icons";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { router, useFocusEffect } from "expo-router";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -40,6 +41,12 @@ export default function ProfileScreen() {
   const [showAvatarModal, setShowAvatarModal] = useState(false);
   const [avatarUri, setAvatarUri] = useState<string | null>(null);
   const [toast, setToast] = useState<{ msg: string; type: "success" | "error" } | null>(null);
+  const [rewards, setRewards] = useState<{
+    coins: number;
+    streak: number;
+    totalLogs: number;
+    badges: { id: string; earnedAt: string }[];
+  } | null>(null);
 
   useEffect(() => {
     if (user?.id) {
@@ -48,6 +55,30 @@ export default function ProfileScreen() {
       });
     }
   }, [user?.id]);
+
+  const fetchRewards = useCallback(async () => {
+    if (!user?.id) return;
+    try {
+      const domain = process.env.EXPO_PUBLIC_DOMAIN;
+      const base = domain ? `https://${domain}/api` : "/api";
+      const res = await fetch(`${base}/rewards/${user.id}`);
+      if (res.ok) {
+        const data = await res.json();
+        setRewards({
+          coins: data.coins ?? 0,
+          streak: data.streak ?? 0,
+          totalLogs: data.totalLogs ?? 0,
+          badges: data.badges ?? [],
+        });
+      }
+    } catch {}
+  }, [user?.id]);
+
+  useFocusEffect(
+    useCallback(() => {
+      fetchRewards();
+    }, [fetchRewards])
+  );
 
   const showToast = (msg: string, type: "success" | "error" = "success") => {
     setToast({ msg, type });
@@ -219,6 +250,59 @@ export default function ProfileScreen() {
             </View>
           )}
         </View>
+
+        {rewards !== null && (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>Coin Bank</Text>
+            <View style={styles.coinBankRow}>
+              <View style={styles.coinBankCoin}>
+                <Text style={styles.coinBankLetter}>A</Text>
+              </View>
+              <View style={styles.coinBankInfo}>
+                <Text style={styles.coinBankCount}>{rewards.coins} coins</Text>
+                <Text style={styles.coinBankSub}>
+                  {rewards.streak > 0 ? `${rewards.streak}-day streak  •  ` : ""}{rewards.totalLogs} total logs
+                </Text>
+              </View>
+            </View>
+            <View style={styles.divider} />
+            <Text style={[styles.cardTitle, { marginTop: 4 }]}>Badges</Text>
+            <View style={styles.badgesGrid}>
+              {BADGE_DEFINITIONS.map((def) => {
+                const earned = rewards.badges.find((b) => b.id === def.id);
+                return (
+                  <View
+                    key={def.id}
+                    style={[
+                      styles.badgePill,
+                      earned
+                        ? { backgroundColor: `${def.color}15`, borderColor: def.color }
+                        : { backgroundColor: "#f4efe6", borderColor: "#e8e0d0" },
+                    ]}
+                  >
+                    <Feather
+                      name={def.icon as any}
+                      size={16}
+                      color={earned ? def.color : "#c0b090"}
+                    />
+                    <Text
+                      style={[
+                        styles.badgePillText,
+                        earned ? { color: def.color } : { color: "#b0a080" },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {def.label}
+                    </Text>
+                    {earned && (
+                      <Feather name="check-circle" size={13} color={def.color} />
+                    )}
+                  </View>
+                );
+              })}
+            </View>
+          </View>
+        )}
 
         <View style={styles.card}>
           <Text style={styles.cardTitle}>Account</Text>
@@ -628,4 +712,32 @@ const styles = StyleSheet.create({
     backgroundColor: "#c0392b", alignItems: "center", justifyContent: "center",
   },
   modalConfirmText: { fontSize: 13, fontFamily: "Inter_600SemiBold", color: "#ffffff", letterSpacing: 0.8, textTransform: "uppercase" },
+  divider: { height: 1, backgroundColor: "#e8e0d0" },
+  coinBankRow: { flexDirection: "row", alignItems: "center", gap: 14 },
+  coinBankCoin: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
+    backgroundColor: "#f0c060",
+    borderWidth: 2,
+    borderColor: "#d4a017",
+    alignItems: "center",
+    justifyContent: "center",
+    flexShrink: 0,
+  },
+  coinBankLetter: { fontSize: 22, fontFamily: "Inter_700Bold", color: "#7a4a00" },
+  coinBankInfo: { flex: 1, gap: 3 },
+  coinBankCount: { fontSize: 20, fontFamily: "Inter_700Bold", color: "#1a1006" },
+  coinBankSub: { fontSize: 13, fontFamily: "Inter_400Regular", color: "#7a6a50" },
+  badgesGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  badgePill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  badgePillText: { fontSize: 12, fontFamily: "Inter_600SemiBold", letterSpacing: 0.3 },
 });

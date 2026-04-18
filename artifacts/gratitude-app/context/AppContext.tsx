@@ -27,7 +27,7 @@ type AppContextType = {
   quotes: Quote[];
   todayEntry: GratitudeEntry | null;
   currentDailyBg: number;
-  addEntry: (entry: Omit<GratitudeEntry, "id" | "createdAt">) => Promise<GratitudeEntry>;
+  addEntry: (entry: Omit<GratitudeEntry, "id" | "createdAt">) => Promise<{ entry: GratitudeEntry; coinsEarned: number; totalCoins: number; newBadges: string[] }>;
   updateEntryMood: (entryId: string, mood: MoodType) => Promise<void>;
   updateEntryText: (entryId: string, text: string) => Promise<void>;
   updateEntry: (entryId: string, fields: { text?: string; reason?: string }) => Promise<void>;
@@ -130,7 +130,12 @@ export function AppProvider({ children, userId }: { children: React.ReactNode; u
     });
     const newEntry: GratitudeEntry = data.entry ?? { ...entry, id, createdAt };
     setEntries((prev) => [...prev, newEntry]);
-    return newEntry;
+    return {
+      entry: newEntry,
+      coinsEarned: (data.coinsEarned as number) ?? 0,
+      totalCoins: (data.totalCoins as number) ?? 0,
+      newBadges: (data.newBadges as string[]) ?? [],
+    };
   }, []);
 
   const updateEntryMood = useCallback(async (entryId: string, mood: MoodType) => {

@@ -88,7 +88,7 @@ export default function EntryScreen() {
       router.replace("/(main)/(tabs)/log");
     } else {
       if (!user) { setLoading(false); return; }
-      const entry = await addEntry({
+      const result = await addEntry({
         userId: user.id,
         date: getTodayString(),
         category: category || "adventure",
@@ -97,7 +97,14 @@ export default function EntryScreen() {
         mood: null,
       });
       setLoading(false);
-      router.replace({ pathname: "/(main)/complete", params: { entryId: entry.id } });
+      router.replace({
+        pathname: "/(main)/complete",
+        params: {
+          entryId: result.entry.id,
+          coinsEarned: result.coinsEarned,
+          newBadges: JSON.stringify(result.newBadges),
+        },
+      });
     }
   };
 

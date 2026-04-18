@@ -1,5 +1,6 @@
 import { Router, type IRouter } from "express";
 import { pool } from "../lib/db.js";
+import { calculateStreak, checkAndAwardBadges } from "./rewards.js";
 
 const router: IRouter = Router();
 
@@ -46,14 +47,47 @@ router.post("/entries", async (req, res): Promise<void> => {
     res.status(400).json({ error: "Missing required fields" });
     return;
   }
-  await pool.query(
+
+  const insertResult = await pool.query(
     `INSERT INTO gratitude_entries (id, user_id, date, category, text, reason, mood, created_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-     ON CONFLICT (id) DO NOTHING`,
+     ON CONFLICT (id) DO NOTHING
+     RETURNING id`,
     [id, userId, date, category, text, reason ?? null, mood ?? null, createdAt ?? new Date().toISOString()]
   );
+
+  const isNewEntry = insertResult.rows.length > 0;
+  let coinsEarned = 0;
+  let totalCoins = 0;
+  let newBadges: string[] = [];
+
+  if (isNewEntry) {
+    const coinRes = await pool.query(
+      "UPDATE users SET coins = coins + 1 WHERE id = $1 RETURNING coins",
+      [userId]
+    );
+    totalCoins = coinRes.rows[0]?.coins ?? 0;
+    coinsEarned = 1;
+
+    const totalRes = await pool.query(
+      "SELECT COUNT(*) AS count FROM gratitude_entries WHERE user_id = $1",
+      [userId]
+    );
+    const totalLogs = parseInt(totalRes.rows[0].count as string, 10);
+    const streak = await calculateStreak(userId);
+    newBadges = await checkAndAwardBadges(userId, totalLogs, streak);
+  } else {
+    const coinRes = await pool.query("SELECT coins FROM users WHERE id = $1", [userId]);
+    totalCoins = coinRes.rows[0]?.coins ?? 0;
+  }
+
   const result = await pool.query("SELECT * FROM gratitude_entries WHERE id = $1", [id]);
-  res.json({ entry: result.rows.length ? rowToEntry(result.rows[0]) : null });
+  res.json({
+    entry: result.rows.length ? rowToEntry(result.rows[0]) : null,
+    coinsEarned,
+    totalCoins,
+    newBadges,
+  });
 });
 
 router.patch("/entries/:id", async (req, res): Promise<void> => {
