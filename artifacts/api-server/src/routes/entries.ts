@@ -62,12 +62,23 @@ router.post("/entries", async (req, res): Promise<void> => {
   let newBadges: string[] = [];
 
   if (isNewEntry) {
-    const coinRes = await pool.query(
-      "UPDATE users SET coins = coins + 1 WHERE id = $1 RETURNING coins",
-      [userId]
+    const prevEntriesOnDateRes = await pool.query(
+      "SELECT COUNT(*) AS count FROM gratitude_entries WHERE user_id = $1 AND date = $2 AND id != $3",
+      [userId, date, id]
     );
-    totalCoins = coinRes.rows[0]?.coins ?? 0;
-    coinsEarned = 1;
+    const isFirstEntryToday = parseInt(prevEntriesOnDateRes.rows[0].count as string, 10) === 0;
+
+    if (isFirstEntryToday) {
+      const coinRes = await pool.query(
+        "UPDATE users SET coins = coins + 1 WHERE id = $1 RETURNING coins",
+        [userId]
+      );
+      totalCoins = coinRes.rows[0]?.coins ?? 0;
+      coinsEarned = 1;
+    } else {
+      const coinRes = await pool.query("SELECT coins FROM users WHERE id = $1", [userId]);
+      totalCoins = coinRes.rows[0]?.coins ?? 0;
+    }
 
     const totalRes = await pool.query(
       "SELECT COUNT(*) AS count FROM gratitude_entries WHERE user_id = $1",
