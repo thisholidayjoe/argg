@@ -232,7 +232,7 @@ const styles = StyleSheet.create({
   categoriesContainer: { gap: 10 },
   categoryBtn: {
     backgroundColor: "rgba(72,209,170,0.22)",
-    borderRadius: 16,
+    borderRadius: 28,
     paddingVertical: 16,
     paddingHorizontal: 20,
     borderWidth: 1,
