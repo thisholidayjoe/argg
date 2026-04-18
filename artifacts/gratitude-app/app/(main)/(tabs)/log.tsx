@@ -1,4 +1,6 @@
 import { useApp, GratitudeEntry, MoodType } from "@/context/AppContext";
+import { useAuth } from "@/context/AuthContext";
+import AIChat from "@/components/AIChat";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
@@ -276,6 +278,7 @@ function DeleteModal({
 export default function LogScreen() {
   const insets = useSafeAreaInsets();
   const { entries, deleteEntry } = useApp();
+  const { user } = useAuth();
   const sorted = useMemo(() => [...entries].sort((a, b) => b.date.localeCompare(a.date)), [entries]);
   const [pendingDelete, setPendingDelete] = useState<GratitudeEntry | null>(null);
 
@@ -300,6 +303,7 @@ export default function LogScreen() {
 
   const ListHeader = () => (
     <View>
+      {user && <AIChat userId={user.id} />}
       <View style={styles.chartCard}>
         <SentimentChart entries={entries} />
       </View>

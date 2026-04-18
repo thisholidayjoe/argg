@@ -37,6 +37,7 @@ export type SignupData = {
   consentEmail: boolean;
   consentSms?: boolean;
   _skipVerification?: boolean;
+  dateOfBirth: string;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);

@@ -18,6 +18,23 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
+const MONTHS = [
+  "January","February","March","April","May","June",
+  "July","August","September","October","November","December",
+];
+
+function computeAge(year: string, month: string, day: string): number | null {
+  const y = parseInt(year, 10);
+  const m = parseInt(month, 10);
+  const d = parseInt(day, 10);
+  if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+  const today = new Date();
+  let age = today.getFullYear() - y;
+  const mDiff = today.getMonth() + 1 - m;
+  if (mDiff < 0 || (mDiff === 0 && today.getDate() < d)) age--;
+  return age;
+}
+
 export default function SignupScreen() {
   const insets = useSafeAreaInsets();
   const { signup, loginWithSSO, sendVerificationEmail } = useAuth();
@@ -34,6 +51,10 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [ssoLoading, setSsoLoading] = useState<"google" | "apple" | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [dobMonth, setDobMonth] = useState("");
+  const [dobDay, setDobDay] = useState("");
+  const [dobYear, setDobYear] = useState("");
 
   const handleSignup = async () => {
     setFormError(null);
@@ -59,8 +80,23 @@ export default function SignupScreen() {
       return;
     }
 
+    const m = parseInt(dobMonth, 10);
+    const d = parseInt(dobDay, 10);
+    const y = parseInt(dobYear, 10);
+    if (!dobMonth || !dobDay || !dobYear || isNaN(m) || isNaN(d) || isNaN(y) || dobYear.length !== 4) {
+      setFormError("Please enter a valid date of birth.");
+      return;
+    }
+    const age = computeAge(dobYear, dobMonth, dobDay);
+    if (age === null || age < 13) {
+      setFormError("You must be at least 13 years old to create an account.");
+      return;
+    }
+
+    const dateOfBirth = `${dobYear}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+
     setLoading(true);
-    const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail };
+    const data: SignupData = { email: email.trim(), username: username.trim(), password, consentEmail, dateOfBirth };
     const result = await signup(data);
     if (!result.success) {
       setLoading(false);
@@ -167,6 +203,46 @@ export default function SignupScreen() {
           </TouchableOpacity>
         </View>
 
+        <View style={styles.dobSection}>
+          <Text style={styles.dobLabel}>Date of birth *</Text>
+          <Text style={styles.dobHint}>You must be 13 or older to use ARGG.</Text>
+          <View style={styles.dobRow}>
+            <View style={[styles.inputWrapper, styles.dobMonthInput]}>
+              <TextInput
+                style={styles.input}
+                placeholder="MM"
+                placeholderTextColor="#b0a080"
+                value={dobMonth}
+                onChangeText={(t) => { setDobMonth(t.replace(/[^0-9]/g, "").slice(0, 2)); setFormError(null); }}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
+            <View style={[styles.inputWrapper, styles.dobDayInput]}>
+              <TextInput
+                style={styles.input}
+                placeholder="DD"
+                placeholderTextColor="#b0a080"
+                value={dobDay}
+                onChangeText={(t) => { setDobDay(t.replace(/[^0-9]/g, "").slice(0, 2)); setFormError(null); }}
+                keyboardType="number-pad"
+                maxLength={2}
+              />
+            </View>
+            <View style={[styles.inputWrapper, styles.dobYearInput]}>
+              <TextInput
+                style={styles.input}
+                placeholder="YYYY"
+                placeholderTextColor="#b0a080"
+                value={dobYear}
+                onChangeText={(t) => { setDobYear(t.replace(/[^0-9]/g, "").slice(0, 4)); setFormError(null); }}
+                keyboardType="number-pad"
+                maxLength={4}
+              />
+            </View>
+          </View>
+        </View>
+
         <View style={styles.consentBox}>
           <Text style={styles.consentTitle}>Communication Preferences</Text>
           <Checkbox
@@ -249,6 +325,32 @@ const styles = StyleSheet.create({
   inputIcon: { marginRight: 10 },
   input: { flex: 1, fontSize: 16, fontFamily: "Inter_400Regular", color: "#1a1006" },
   eyeBtn: { padding: 4 },
+  dobSection: {
+    gap: 6,
+  },
+  dobLabel: {
+    fontSize: 14,
+    fontFamily: "Inter_600SemiBold",
+    color: "#3a2e1a",
+  },
+  dobHint: {
+    fontSize: 12,
+    fontFamily: "Inter_400Regular",
+    color: "#7a6a50",
+  },
+  dobRow: {
+    flexDirection: "row",
+    gap: 10,
+  },
+  dobMonthInput: {
+    flex: 1,
+  },
+  dobDayInput: {
+    flex: 1,
+  },
+  dobYearInput: {
+    flex: 1.5,
+  },
   consentBox: {
     backgroundColor: "#f4efe6",
     borderRadius: 16,
@@ -258,7 +360,6 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   consentTitle: { fontSize: 14, fontFamily: "Inter_600SemiBold", color: "#1a1006" },
-  consentDesc: { fontSize: 12, fontFamily: "Inter_400Regular", color: "#7a6a50", lineHeight: 18 },
   consentFooter: { fontSize: 11, fontFamily: "Inter_400Regular", color: "#b0a080", lineHeight: 17, marginTop: 4 },
   checkRow: { flexDirection: "row", alignItems: "flex-start", gap: 10 },
   checkbox: {

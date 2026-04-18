@@ -11,6 +11,8 @@ export type StoredUser = {
   consentSms: boolean;
   emailVerified: boolean;
   phone?: string;
+  dateOfBirth?: string;
+  aiConsentGiven?: boolean;
 };
 
 const ADMIN_EMAIL = "jfreeman@digitopia.agency";
@@ -36,6 +38,8 @@ function rowToUser(row: Record<string, unknown>): StoredUser {
     consentSms: row.consent_sms as boolean,
     emailVerified: row.email_verified as boolean,
     phone: row.phone as string | undefined,
+    dateOfBirth: row.date_of_birth ? (row.date_of_birth as Date).toISOString().split("T")[0] : undefined,
+    aiConsentGiven: row.ai_consent_given as boolean | undefined,
   };
 }
 
@@ -61,8 +65,8 @@ export async function getUserByUsername(username: string): Promise<StoredUser | 
 
 export async function createUser(user: StoredUser): Promise<void> {
   await pool.query(
-    `INSERT INTO users (id, email, username, password, is_admin, created_at, consent_email, consent_sms, email_verified, phone)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+    `INSERT INTO users (id, email, username, password, is_admin, created_at, consent_email, consent_sms, email_verified, phone, date_of_birth)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
     [
       user.id,
       user.email,
@@ -74,6 +78,7 @@ export async function createUser(user: StoredUser): Promise<void> {
       user.consentSms,
       user.emailVerified,
       user.phone ?? null,
+      user.dateOfBirth ?? null,
     ]
   );
 }

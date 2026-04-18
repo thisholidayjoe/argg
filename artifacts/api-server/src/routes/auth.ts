@@ -14,10 +14,29 @@ import {
 const router: IRouter = Router();
 
 router.post("/auth/signup", async (req, res): Promise<void> => {
-  const { email, username, password, consentEmail, consentSms, _skipVerification } = req.body;
+  const { email, username, password, consentEmail, consentSms, _skipVerification, dateOfBirth } = req.body;
 
   if (!email || !username || !password) {
     res.status(400).json({ success: false, error: "Missing required fields" });
+    return;
+  }
+
+  if (!dateOfBirth) {
+    res.status(400).json({ success: false, error: "Date of birth is required" });
+    return;
+  }
+
+  const dob = new Date(dateOfBirth);
+  if (isNaN(dob.getTime())) {
+    res.status(400).json({ success: false, error: "Invalid date of birth" });
+    return;
+  }
+  const today = new Date();
+  let age = today.getFullYear() - dob.getFullYear();
+  const m = today.getMonth() - dob.getMonth();
+  if (m < 0 || (m === 0 && today.getDate() < dob.getDate())) age--;
+  if (age < 13) {
+    res.status(400).json({ success: false, error: "You must be at least 13 years old to create an account." });
     return;
   }
 
@@ -41,6 +60,7 @@ router.post("/auth/signup", async (req, res): Promise<void> => {
     consentEmail: !!consentEmail,
     consentSms: !!consentSms,
     emailVerified: verified,
+    dateOfBirth: dob.toISOString().split("T")[0],
   };
 
   await createUser(newUser);

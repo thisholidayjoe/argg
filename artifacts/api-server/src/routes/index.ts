@@ -7,6 +7,7 @@ import verifyEmailRouter from "./verify-email.js";
 import resetPasswordRouter from "./reset-password.js";
 import entriesRouter from "./entries.js";
 import quotesRouter from "./quotes.js";
+import aiRouter from "./ai.js";
 
 const router: IRouter = Router();
 
@@ -18,5 +19,6 @@ router.use(verifyEmailRouter);
 router.use(resetPasswordRouter);
 router.use(entriesRouter);
 router.use(quotesRouter);
+router.use(aiRouter);
 
 export default router;
