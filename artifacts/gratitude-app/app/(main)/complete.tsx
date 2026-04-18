@@ -83,7 +83,7 @@ function CoinAnimation({ onDone }: { onDone: () => void }) {
       pointerEvents="none"
     >
       <View style={styles.coin}>
-        <Text style={styles.coinText}>A</Text>
+        <Text style={styles.coinText}>A.</Text>
       </View>
     </Animated.View>
   );
@@ -262,7 +262,7 @@ export default function CompleteScreen() {
       {toastVisible && (
         <Animated.View style={[styles.toast, { opacity: toastOpacity }]} pointerEvents="none">
           <View style={styles.coinSmall}>
-            <Text style={styles.coinSmallText}>A</Text>
+            <Text style={styles.coinSmallText}>A.</Text>
           </View>
           <Text style={styles.toastText}>
             You earned an A.R.G.G. coin! Log every day to increase your bank and earn prizes.
