@@ -304,9 +304,11 @@ export default function LogScreen() {
   const ListHeader = () => (
     <View>
       {user && <AIChat userId={user.id} />}
-      <View style={styles.chartCard}>
-        <SentimentChart entries={entries} />
-      </View>
+      {false && (
+        <View style={styles.chartCard}>
+          <SentimentChart entries={entries} />
+        </View>
+      )}
       <Text style={styles.sectionTitle}>Your Gratitude Log</Text>
     </View>
   );

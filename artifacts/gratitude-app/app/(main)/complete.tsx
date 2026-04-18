@@ -247,19 +247,23 @@ export default function CompleteScreen() {
             </View>
           )}
 
-          <View style={styles.divider} />
-          <Text style={styles.moodPrompt}>One more thing. How are you feeling today?</Text>
+          {false && (
+            <>
+              <View style={styles.divider} />
+              <Text style={styles.moodPrompt}>One more thing. How are you feeling today?</Text>
 
-          <View style={styles.moodRow}>
-            <MoodButton mood="happy" selected={selectedMood === "happy"} onPress={() => handleMood("happy")} icon="smile" label="Good" accentColor={skin.accent} />
-            <MoodButton mood="neutral" selected={selectedMood === "neutral"} onPress={() => handleMood("neutral")} icon="meh" label="Okay" accentColor={skin.accent} />
-            <MoodButton mood="sad" selected={selectedMood === "sad"} onPress={() => handleMood("sad")} icon="frown" label="Hard" accentColor={skin.accent} />
-          </View>
+              <View style={styles.moodRow}>
+                <MoodButton mood="happy" selected={selectedMood === "happy"} onPress={() => handleMood("happy")} icon="smile" label="Good" accentColor={skin.accent} />
+                <MoodButton mood="neutral" selected={selectedMood === "neutral"} onPress={() => handleMood("neutral")} icon="meh" label="Okay" accentColor={skin.accent} />
+                <MoodButton mood="sad" selected={selectedMood === "sad"} onPress={() => handleMood("sad")} icon="frown" label="Hard" accentColor={skin.accent} />
+              </View>
 
-          {selectedMood && (
-            <Animated.Text style={[styles.moodConfirm, { opacity: confirmFade }]}>
-              {confirmKey > 1 ? "Updated. Tap any icon to change." : "Saved. Tap any icon to change."}
-            </Animated.Text>
+              {selectedMood && (
+                <Animated.Text style={[styles.moodConfirm, { opacity: confirmFade }]}>
+                  {confirmKey > 1 ? "Updated. Tap any icon to change." : "Saved. Tap any icon to change."}
+                </Animated.Text>
+              )}
+            </>
           )}
         </View>
 
