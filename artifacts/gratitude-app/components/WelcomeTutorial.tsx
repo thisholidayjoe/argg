@@ -29,7 +29,7 @@ const PANEL_BG: ImageSourcePropType[] = [
 const PANELS = [
   {
     id: "1",
-    heading: "Some days are easy. Some days are hard.",
+    heading: "Some days feel easy.\nSome days feel hard.",
     body: "All days offer one moment of either:\nAdventure. Romance. Grit. Grace.",
     link: null,
   },
