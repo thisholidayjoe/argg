@@ -75,7 +75,7 @@ export default function EntryScreen() {
   const bgImage = BACKGROUNDS[currentDailyBg];
 
   const config = category ? CATEGORY_CONFIG[category] : CATEGORY_CONFIG.adventure;
-  const canSave = text.trim().length > 0 && reason.trim().length > 0;
+  const canSave = text.trim().length > 0;
 
   const handleSave = async () => {
     if (!canSave) return;
@@ -151,21 +151,6 @@ export default function EntryScreen() {
               textAlignVertical="top"
               autoFocus
               testID="gratitude-input"
-            />
-          </View>
-
-          <View style={styles.fieldGroup}>
-            <Text style={styles.fieldLabel}>Reason</Text>
-            <TextInput
-              style={styles.textArea}
-              value={reason}
-              onChangeText={setReason}
-              placeholder={REASON_PLACEHOLDER}
-              placeholderTextColor="rgba(255,255,255,0.45)"
-              multiline
-              numberOfLines={4}
-              textAlignVertical="top"
-              testID="reason-input"
             />
           </View>
 
