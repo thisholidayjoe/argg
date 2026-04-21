@@ -26,7 +26,14 @@ const PANEL_BG: ImageSourcePropType[] = [
   require("@/assets/images/daily_bg_3.png"),
 ];
 
-const PANELS = [
+type Panel = {
+  id: string;
+  heading: string | null;
+  body: React.ReactNode;
+  link: string | null;
+};
+
+const PANELS: Panel[] = [
   {
     id: "1",
     heading: "Some days feel easy.\nSome days feel hard.",
@@ -42,7 +49,13 @@ const PANELS = [
   {
     id: "3",
     heading: null,
-    body: "Each day, log one gratitude from yesterday.\n\nAfter just a few days, see how life starts to feel like real living.\n\nDon't live dead. Die living.",
+    body: (
+      <>
+        <Text>{"Each day, log at least one gratitude from yesterday.\n\nIn a few days, see how life starts to feel like "}</Text>
+        <Text style={{ fontStyle: "italic" }}>{"real living"}</Text>
+        <Text>{".\n\nDon't live dying.\nDie Living."}</Text>
+      </>
+    ),
     link: null,
   },
 ];
