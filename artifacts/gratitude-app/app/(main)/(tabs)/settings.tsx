@@ -1,8 +1,9 @@
 import { useAuth } from "@/context/AuthContext";
 import { useTheme, SKINS, SkinName } from "@/context/ThemeContext";
+import { WelcomeTutorial } from "@/components/WelcomeTutorial";
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
+import React, { useState } from "react";
 import {
   View,
   Text,
@@ -17,8 +18,11 @@ export default function SettingsScreen() {
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
   const { skin, setSkin } = useTheme();
+  const [showTutorial, setShowTutorial] = useState(false);
 
   return (
+    <>
+    <WelcomeTutorial visible={showTutorial} onDone={() => setShowTutorial(false)} />
     <ScrollView
       style={styles.container}
       contentContainerStyle={[
@@ -69,6 +73,19 @@ export default function SettingsScreen() {
         </View>
       </View>
 
+      <View style={styles.section}>
+        <Text style={styles.sectionLabel}>Help</Text>
+        <TouchableOpacity
+          style={styles.adminRow}
+          onPress={() => setShowTutorial(true)}
+          activeOpacity={0.7}
+        >
+          <Feather name="book-open" size={20} color="#8B6914" />
+          <Text style={styles.adminRowText}>View Welcome Slides</Text>
+          <Feather name="chevron-right" size={18} color="#b0a080" />
+        </TouchableOpacity>
+      </View>
+
       {user?.isAdmin && (
         <View style={styles.section}>
           <Text style={styles.sectionLabel}>Administration</Text>
@@ -84,6 +101,7 @@ export default function SettingsScreen() {
         </View>
       )}
     </ScrollView>
+    </>
   );
 }
 
