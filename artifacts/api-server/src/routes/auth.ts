@@ -101,6 +101,14 @@ router.post("/auth/login", async (req, res): Promise<void> => {
   res.json({ success: true, user: safeUser(found) });
 });
 
+router.post("/auth/complete-onboarding", async (req, res): Promise<void> => {
+  const { userId } = req.body;
+  if (!userId) { res.status(400).json({ success: false, error: "Missing userId" }); return; }
+  await updateUser(userId, { hasSeenOnboarding: true });
+  const updated = await getUserById(userId);
+  res.json({ success: true, user: safeUser(updated!) });
+});
+
 router.get("/auth/user/:userId", async (req, res): Promise<void> => {
   const found = await getUserById(req.params.userId);
   if (!found) {

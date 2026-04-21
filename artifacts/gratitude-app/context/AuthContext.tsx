@@ -11,6 +11,7 @@ export type User = {
   consentEmail: boolean;
   consentSms: boolean;
   emailVerified: boolean;
+  hasSeenOnboarding: boolean;
 };
 
 type AuthContextType = {
@@ -28,6 +29,7 @@ type AuthContextType = {
   sendVerificationEmail: (userId: string, email: string) => Promise<{ success: boolean; error?: string }>;
   markEmailVerified: (userId: string) => Promise<{ success: boolean; error?: string; requiresLogin?: boolean }>;
   sendPasswordResetEmail: (email: string) => Promise<{ success: boolean; error?: string }>;
+  completeOnboarding: () => Promise<void>;
 };
 
 export type SignupData = {
@@ -255,8 +257,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [user, persistUser]);
 
+  const completeOnboarding = useCallback(async () => {
+    if (!user) return;
+    try {
+      const { data } = await apiPost("/auth/complete-onboarding", { userId: user.id });
+      if (data.success && data.user) {
+        await persistUser(data.user as User);
+      }
+    } catch {
+    }
+  }, [user, persistUser]);
+
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange, sendVerificationEmail, markEmailVerified, sendPasswordResetEmail }}>
+    <AuthContext.Provider value={{ user, isLoading, login, signup, logout, updateUsername, updatePassword, resetPassword, loginWithSSO, requestEmailChange, applyEmailChange, sendVerificationEmail, markEmailVerified, sendPasswordResetEmail, completeOnboarding }}>
       {children}
     </AuthContext.Provider>
   );

@@ -13,6 +13,7 @@ export type StoredUser = {
   phone?: string;
   dateOfBirth?: string;
   aiConsentGiven?: boolean;
+  hasSeenOnboarding?: boolean;
 };
 
 const ADMIN_EMAIL = "jfreeman@digitopia.agency";
@@ -40,6 +41,7 @@ function rowToUser(row: Record<string, unknown>): StoredUser {
     phone: row.phone as string | undefined,
     dateOfBirth: row.date_of_birth ? (row.date_of_birth as Date).toISOString().split("T")[0] : undefined,
     aiConsentGiven: row.ai_consent_given as boolean | undefined,
+    hasSeenOnboarding: (row.has_seen_onboarding as boolean) ?? false,
   };
 }
 
@@ -96,6 +98,7 @@ export async function updateUser(id: string, fields: Partial<Omit<StoredUser, "i
   if (fields.consentSms !== undefined) { sets.push(`consent_sms = $${idx++}`); values.push(fields.consentSms); }
   if (fields.emailVerified !== undefined) { sets.push(`email_verified = $${idx++}`); values.push(fields.emailVerified); }
   if (fields.phone !== undefined) { sets.push(`phone = $${idx++}`); values.push(fields.phone); }
+  if (fields.hasSeenOnboarding !== undefined) { sets.push(`has_seen_onboarding = $${idx++}`); values.push(fields.hasSeenOnboarding); }
 
   if (sets.length === 0) return;
   values.push(id);

@@ -5,7 +5,6 @@ import { GradientOverlay } from "@/components/GradientOverlay";
 import { WelcomeTutorial } from "@/components/WelcomeTutorial";
 import { Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { router } from "expo-router";
 import React, { useRef, useState, useEffect } from "react";
 import {
@@ -78,28 +77,18 @@ function CategoryButton({
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
-  const { user } = useAuth();
+  const { user, completeOnboarding } = useAuth();
   const { currentDailyBg, todayEntry } = useApp();
   const { skin } = useTheme();
   const glassStyle = { backgroundColor: skin.bg, borderColor: skin.border };
   const glassNestedStyle = { backgroundColor: skin.bgNested, borderColor: skin.borderNested };
   const [bgOverride, setBgOverride] = useState<any>(null);
   const [bgOverrideError, setBgOverrideError] = useState(false);
-  const [showTutorial, setShowTutorial] = useState(false);
+  const showTutorial = user != null && !user.hasSeenOnboarding;
   const [showMore, setShowMore] = useState(false);
 
-  useEffect(() => {
-    if (!user?.id) return;
-    const key = `argg_tutorial_seen_${user.id}`;
-    AsyncStorage.getItem(key).then((seen) => {
-      if (!seen) setShowTutorial(true);
-    });
-  }, [user?.id]);
-
   const handleTutorialDone = async () => {
-    if (!user?.id) return;
-    await AsyncStorage.setItem(`argg_tutorial_seen_${user.id}`, "1");
-    setShowTutorial(false);
+    await completeOnboarding();
   };
 
   useEffect(() => {
