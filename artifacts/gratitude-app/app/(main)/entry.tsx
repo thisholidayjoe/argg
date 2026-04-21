@@ -34,22 +34,22 @@ const CATEGORY_CONFIG: Record<GratitudeCategory, {
   gratitudePlaceholder: string;
 }> = {
   adventure: {
-    label: "Congrats! We'll log this gratitude as Adventure.",
+    label: "We'll log this gratitude as Adventure.",
     editLabel: "Edit your Adventure entry.",
     gratitudePlaceholder: "Describe what you learned or tried...",
   },
   romance: {
-    label: "Congrats! We'll log this gratitude as Romance.",
+    label: "We'll log this gratitude as Romance.",
     editLabel: "Edit your Romance entry.",
     gratitudePlaceholder: "Describe the simple pleasure you found...",
   },
   grit: {
-    label: "Congrats! We'll log this gratitude as Grit.",
+    label: "We'll log this gratitude as Grit.",
     editLabel: "Edit your Grit entry.",
     gratitudePlaceholder: "Describe what you pushed through...",
   },
   grace: {
-    label: "Congrats! We'll log this gratitude as Grace.",
+    label: "We'll log this gratitude as Grace.",
     editLabel: "Edit your Grace entry.",
     gratitudePlaceholder: "Describe the forgiveness you gave or received...",
   },
